@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.7.6 handover
+# Chord Storage V2 — 3.7.7 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.7.6** (versionCode **29**)
-- **APK:** `dist/chord-storage-3.7.6-arm64.apk`
-- **SHA-256:** `a785e9a6f9745d0eca29a0b4f27c68df11f34d410540ec51e48b7ceda7809ff3`
+- **Version:** **3.7.7** (versionCode **30**)
+- **APK:** `dist/chord-storage-3.7.7-arm64.apk`
+- **SHA-256:** `ef073575b3a196ad17835ed4c14b8faeebd581610a14c94dc41daa94c8090cd2`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.7.6-arm64.apk
+adb install -r dist/chord-storage-3.7.7-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -88,6 +88,12 @@ read-back verification → single-file check.**
   scroll position resets invisibly.
 - Music Theory scrolling remains fixed.
 - 70 tests, TypeScript, ESLint, schema and migration checks pass.
+
+## 3.7.7 library dot placement
+
+- Moved the lineup-membership dot from beside the song title to the lower-right corner of the
+  library card, opposite the key badge.
+- 77 tests / 16 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
 
 ## 3.7.6 lineup dates, dots, and chord layout
 
@@ -188,7 +194,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.7.6 · build 29**.
+- Settings App Updates UI inspected; installed version reads **3.7.7 · build 30**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -198,8 +204,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.6 (29)**
-  from the actual APK, size 34.77 MB, SHA-256 `a785e9a…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.7 (30)**
+  from the actual APK, size 34.77 MB, SHA-256 `ef07357…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.
