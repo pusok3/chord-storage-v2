@@ -1,0 +1,105 @@
+# Database schema
+
+SQLite database: `chord-storage.db` (WAL, foreign keys ON, synchronous NORMAL).
+
+Schema version: **4**. Schema v4 adds the permanent per-song transpose value. Versions 2.2–3.0
+were UI/semantic updates without schema changes.
+
+## Permanent data
+
+### songs
+
+Title, artist, BPM, time signature, Original Key, chord sections, a permanent `transpose_value`
+(integer −12…+12, default 0), legacy Home flags/timestamps, and timestamps. `is_home` is retained
+for compatibility but is no longer used to build a lineup screen.
+
+`transpose_value` is edited only from the focused chord reader. It shifts the displayed key/chords
+in that reader; the stored singer key and lineup key badges remain the base key. Schema migration
+v3→v4 adds the column with a 0 default without touching existing values.
+
+### singers
+
+Globally unique names, archive state, and optional relative `photo_path`. Non-archived singers are
+available for new key assignments and lineups; archived singers remain available for history and
+restoration.
+
+**Starter singers:** when the database has no singer rows, the app creates **Ate Pam, Chin,
+Jhoanah, Princess, Jun, Jonathan, Nicole, and Godwin** on open. It does not overwrite or add to an
+existing roster.
+
+### song_singer_keys
+
+One permanent assignment per `(song_id, singer_id)`. Sparse: absence means unassigned. This table is
+the only source of a lineup's effective key.
+
+### app_settings
+
+Theme mode and legacy active-singer ID. The legacy `active_singer_id` value is retained for backup
+compatibility but is no longer exposed as a manual selection. Derived active status comes from
+lineups.
+
+## Dated lineups
+
+### lineups
+
+- `lineup_date` — unique local `YYYY-MM-DD`
+- `leadership_mode` — `single` or `multiple`
+- `song_leader_id` — required for single mode, NULL for multiple
+- timestamps
+
+```sql
+CHECK (leadership_mode IN ('single','multiple'))
+CHECK (
+  (leadership_mode = 'single' AND song_leader_id IS NOT NULL) OR
+  (leadership_mode = 'multiple' AND song_leader_id IS NULL)
+)
+```
+
+Singer foreign key: `ON DELETE RESTRICT`.
+
+### lineup_songs
+
+- `lineup_id` → lineups, `ON DELETE CASCADE`
+- `song_id` → songs, `ON DELETE CASCADE`
+- `song_leader_id` — per-song singer/history suggestion; nullable for drafts
+- `position` — 0-based order
+- timestamps
+
+`UNIQUE(lineup_id, song_id)`. Singer foreign key `ON DELETE RESTRICT`.
+
+Single mode uses the lineup-level leader for all songs; the per-song value is retained history.
+Multiple mode uses each per-song leader.
+
+## Derived “active” singers
+
+A singer is **active** only while referenced by at least one saved lineup:
+
+- single mode: `lineups.song_leader_id`;
+- multiple mode: any `lineup_songs.song_leader_id` in that lineup.
+
+There is no manual active-singer write path in the UI. Settings shows the **total number of singer
+profiles** (active and archived); lineup-derived active status only controls the ACTIVE tags.
+
+For a single song, the ACTIVE badge in Song Details/Edit Song comes from:
+`lineup_songs` for that song, using the lineup leader in single mode or the per-song leader in
+multiple mode. A singer can therefore be active for one song and not another.
+
+## Migrations
+
+- v1 → v2: `ALTER TABLE singers ADD COLUMN photo_path TEXT;`
+- v2 → v3: create `lineups` and `lineup_songs`.
+
+Both steps run in one transaction when an old database is opened; old Home rows are preserved and
+no dates are invented. Version 2.2 does not alter these tables.
+
+## Backup
+
+Backup format version **3** / schema version **3** includes lineups and lineupSongs. Older version
+1 JSON and version 2 ZIP backups normalize missing lineup arrays to empty. The legacy
+`active_singer_id` setting is preserved for compatibility but is not a manual UI state.
+
+## Related docs
+
+- [Lineup model](LINEUPS.md)
+- [Backup format](IMPORT_EXPORT.md)
+- [Singer pictures](SINGER_PHOTOS.md)

@@ -1,0 +1,120 @@
+import { DatabaseSync } from 'node:sqlite';
+
+const schema = await import('../src/db/schema.ts');
+if (schema.SCHEMA_VERSION !== 4) {
+  throw new Error(`Expected schema version 4, got ${schema.SCHEMA_VERSION}`);
+}
+
+const allKeys = "'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'";
+// Reconstruct the v1 schema from the current fresh-install schema by removing
+// the v2 column and the v3 lineup tables. This exercises both real migrations.
+let v1Sql = schema.CREATE_SCHEMA_SQL
+  .replaceAll('${SHARP_KEY_SQL_LIST}', allKeys)
+  .replace('  photo_path TEXT,\n', '')
+  .replace('  transpose_value INTEGER NOT NULL DEFAULT 0 CHECK (transpose_value BETWEEN -12 AND 12),\n', '');
+v1Sql = v1Sql.replace(
+  /CREATE TABLE IF NOT EXISTS lineups \([\s\S]*?CREATE INDEX IF NOT EXISTS idx_lineup_songs_leader\s+ON lineup_songs\(song_leader_id\);\n/,
+  '',
+);
+if (v1Sql.includes('photo_path') || v1Sql.includes('lineup_songs')) {
+  throw new Error('Could not construct a v1 schema');
+}
+
+const db = new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys = ON;');
+db.exec(v1Sql);
+db.exec('PRAGMA user_version = 1;');
+
+db.prepare("INSERT INTO singers(id, name, archived_at, created_at, updated_at) VALUES (1, 'Grace', NULL, '2026-01-01', '2026-01-01')").run();
+db.prepare("INSERT INTO singers(id, name, archived_at, created_at, updated_at) VALUES (2, 'Archived', '2026-02-01', '2026-01-01', '2026-02-01')").run();
+db.prepare("INSERT INTO songs(id, title, artist, bpm, time_signature, original_key, intro, is_home, home_added_at, created_at, updated_at) VALUES (1, 'Song', 'Artist', 120, '4/4', 'D', 'D-G', 1, '2026-01-05', '2026-01-01', '2026-01-01')").run();
+db.prepare("INSERT INTO song_singer_keys(song_id, singer_id, assigned_key, created_at, updated_at) VALUES (1, 1, 'E', '2026-01-01', '2026-01-01')").run();
+db.prepare("UPDATE app_settings SET value = '1' WHERE key = 'active_singer_id'").run();
+db.prepare("UPDATE app_settings SET value = 'dark' WHERE key = 'theme_mode'").run();
+
+db.exec(schema.MIGRATION_1_TO_2_SQL);
+db.exec(schema.MIGRATION_2_TO_3_SQL);
+db.exec(schema.MIGRATION_3_TO_4_SQL);
+db.exec('PRAGMA user_version = 4;');
+
+const version = db.prepare('PRAGMA user_version').get().user_version;
+if (version !== 4) throw new Error('Migration did not set schema version 4');
+
+const columns = db.prepare('PRAGMA table_info(singers)').all();
+if (!columns.some((column) => column.name === 'photo_path')) {
+  throw new Error('Migration did not add singers.photo_path');
+}
+
+const songColumns = db.prepare('PRAGMA table_info(songs)').all();
+if (!songColumns.some((column) => column.name === 'transpose_value')) {
+  throw new Error('Migration did not add songs.transpose_value');
+}
+const migratedSong = db.prepare('SELECT transpose_value FROM songs WHERE id = 1').get();
+if (migratedSong.transpose_value !== 0) {
+  throw new Error('Existing songs should start with transpose_value = 0');
+}
+
+const singers = db.prepare('SELECT id, name, archived_at, photo_path FROM singers ORDER BY id').all();
+if (singers.length !== 2) throw new Error('Singer rows changed during migration');
+if (singers[0].name !== 'Grace' || singers[0].archived_at !== null) {
+  throw new Error('Active singer data changed during migration');
+}
+if (singers[1].archived_at !== '2026-02-01') {
+  throw new Error('Archive state changed during migration');
+}
+if (singers.some((singer) => singer.photo_path !== null)) {
+  throw new Error('Existing singers should start with a null photo_path');
+}
+
+const assignment = db.prepare(
+  'SELECT song_id, singer_id, assigned_key FROM song_singer_keys',
+).get();
+if (!assignment || assignment.assigned_key !== 'E' || assignment.singer_id !== 1) {
+  throw new Error('Singer-key assignment changed during migration');
+}
+
+const settings = Object.fromEntries(
+  db.prepare('SELECT key, value FROM app_settings').all().map((row) => [row.key, row.value]),
+);
+if (settings.active_singer_id !== '1' || settings.theme_mode !== 'dark') {
+  throw new Error('App settings changed during migration');
+}
+
+db.prepare("UPDATE singers SET photo_path = 'singer-photos/1-test.webp' WHERE id = 1").run();
+if (
+  db.prepare('SELECT photo_path FROM singers WHERE id = 1').get().photo_path !==
+  'singer-photos/1-test.webp'
+) {
+  throw new Error('Migrated column does not accept a relative picture path');
+}
+
+// Existing Home membership is preserved verbatim; no date is invented.
+const legacySong = db.prepare('SELECT is_home, home_added_at FROM songs WHERE id = 1').get();
+if (legacySong.is_home !== 1 || legacySong.home_added_at !== '2026-01-05') {
+  throw new Error('Existing Home membership changed during migration');
+}
+if (db.prepare('SELECT COUNT(*) AS count FROM lineups').get().count !== 0) {
+  throw new Error('Migration invented a dated lineup from old Home membership');
+}
+
+// A dated lineup can now be created against the migrated data.
+const lineup = db.prepare(
+  "INSERT INTO lineups(lineup_date, leadership_mode, song_leader_id, created_at, updated_at) VALUES ('2026-12-13', 'single', 1, '2026-01-01', '2026-01-01')",
+).run();
+db.prepare(
+  "INSERT INTO lineup_songs(lineup_id, song_id, song_leader_id, position, created_at, updated_at) VALUES (?, 1, 1, 0, '2026-01-01', '2026-01-01')",
+).run(Number(lineup.lastInsertRowid));
+if (db.prepare('SELECT COUNT(*) AS count FROM lineup_songs').get().count !== 1) {
+  throw new Error('Lineup songs table is not usable after migration');
+}
+if (db.prepare('SELECT COUNT(*) AS count FROM songs').get().count !== 1) {
+  throw new Error('Lineup migration changed permanent songs');
+}
+
+console.log('MIGRATION CHECK PASSED');
+console.log('- v1 database upgrades through v2, v3, and v4 in place');
+console.log('- singers, archive state, assignments, and settings preserved');
+console.log('- photo_path nullable and accepts a relative path');
+console.log('- dated lineups can be created without inventing a date for old Home songs');
+console.log('- permanent songs and legacy Home membership remain intact');
+console.log('- transpose_value is added with a zero default');

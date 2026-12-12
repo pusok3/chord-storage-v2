@@ -1,0 +1,209 @@
+# Chord Storage V2 — 3.7.2 handover
+
+## Deliverable
+
+- **Project:** `/Volumes/External SSD - 2TB/git projects/chord-storage-rebuild`
+- **Display name:** Chord Storage V2
+- **App ID:** `com.pusok3.chordstorage`
+- **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
+- **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
+- **Version:** **3.7.2** (versionCode **25**)
+- **APK:** `dist/chord-storage-3.7.2-arm64.apk`
+- **SHA-256:** `2bfe3c001e465fce67e819c1c823d6a5af8f1831e0653a0d0168bb6277053fc7`
+- **Schema:** v4 (unchanged)
+- **Tests:** 70 / 15 suites
+
+```bash
+adb install -r dist/chord-storage-3.7.2-arm64.apk
+```
+
+## New: in-app APK updates
+
+Settings now has an **App Updates** section:
+
+- Google Drive folder URL input with validation and Save URL.
+- Persisted in the existing SQLite `app_settings` table (`update_folder_url`); survives restart.
+- Default folder:
+  `https://drive.google.com/drive/folders/1mF5QCPMw6D9D268604xhsR2fuC46P2-J?usp=sharing`
+- Shows installed version name and versionCode.
+- Check for Updates reads `latest.json` from the configured folder via Google Drive API v3.
+- The JSON is fetched directly into memory and is never written to disk.
+- APK is never downloaded during a check.
+- Compares versionCode; no downgrade is offered.
+- New version displays version, build, release notes, and Update Now.
+- Update Now downloads the APK from Drive API (not the folder webpage), shows progress, verifies
+  SHA-256 with the native file digest, and launches the Android package installer.
+- REQUEST_INSTALL_PACKAGES is declared; a settings link opens Android’s per-app unknown-source page.
+- Download is app-private cache; no silent installation; Android confirmation is always shown.
+- Partial downloads are removed on error. Previous cached update APKs are cleaned before the next
+  download.
+
+Architecture:
+- `src/domain/updates/updateManifest.ts` — folder URL/manifest validation, version comparison.
+- `src/lib/googleDriveUpdates.ts` — public Drive API read/list/media calls.
+- `src/lib/apkUpdater.ts` — native version, download, SHA-256, installer intent, permission settings.
+- `src/components/AppUpdatesSection.tsx` — Settings UI/status/progress.
+- `ModalFormShell` now supports a centered placement. Add/Rename Singer keyboard forms use the
+  prior centered layout with backdrop-click close; non-keyboard sheets remain bottom sheets.
+- `expo-application` and `expo-intent-launcher`; `expo-file-system` FileProvider is reused.
+
+## New: production release publishing
+
+`npm run release:android` performs:
+
+**release APK build → aapt2 version extraction → SHA-256 → auth → published-version guard →
+resumable APK upload → APK verification → latest.json generation → JSON upload last → JSON
+read-back verification → single-file check.**
+
+- `release.config.json` is the single publishing destination/config.
+- `scripts/release-android.mjs` is the publisher.
+- `.env.release.local` is gitignored; `.env.release.example` documents required variables.
+- Supports OAuth refresh-token auth (recommended), service-account JSON, or a CI access token.
+- APK and JSON replace existing Drive files; duplicates block the release.
+- `npm run release:android:dry` builds/measures/generates local files without credentials/upload.
+- Release notes via `RELEASE_NOTES` or `--notes`.
+- The publishing destination is separate from the app’s user-configurable update folder.
+
+## 3.6.0 revisions
+
+- All popup modals now use the same slide-up/slide-down animation for the backdrop and sheet.
+- Settings has an **App Updates** button; the updater UI lives on its own screen.
+- Update URL button is now **Copy URL**, copies to the clipboard, saves the source, and shows a
+  confirmation toast.
+- Shared primary/secondary/danger buttons and confirm actions enforce one-line labels.
+- Export data no longer includes the Import data button or import instructions.
+- Import data button renamed **Choose import data**.
+- About no longer duplicates version/local-data text.
+- App display name is **Chord Storage V2** (capital V).
+- Fixed Music Theory scrolling by correcting the modal backdrop/panel layering.
+
+## 3.6.1 chord-view revisions
+
+- Lineups tab icon is now a single church glyph, with no musical-note badge.
+- Previous/Next are pinned to the bottom safe area; the center shows `N of M songs`.
+- Auto-scroll cycles **Slow → Medium → Stop** on successive presses. It starts from the
+  top of the chart and uses a requestAnimationFrame, time-based target for even motion.
+- The auto toggle stays visible in the header while reading.
+- Song changes no longer remount the modal; the new song fades in over 220 ms and the
+  scroll position resets invisibly.
+- Music Theory scrolling remains fixed.
+- 70 tests, TypeScript, ESLint, schema and migration checks pass.
+
+## 3.7.2 import controls, export singers, and reset
+
+- Legacy CSV import now names the old app and shows the old orange music-note logo inline.
+- Export tab is **Selected**; users can select songs, singers, or both. A selected singer brings
+  every song with their saved key and their picture. Singer-only exports are allowed.
+- Singer cards count keys via an inner join to current library songs.
+- Import is now always a merge, never a full-library replacement. Dynamic toggles appear only
+  when the file contains matching songs/singers; new items are added; lineups/settings remain.
+  Existing lineups with the same date are kept; missing lineups can be added.
+- Settings now has **Reset Data** under Import legacy CSV. Two separate typed `CONFIRM` steps are
+  required. Reset leaves only the 8 starter singers, with no songs, keys, lineups, pictures,
+  import history, or settings.
+- Verified reset on device: 0 songs, 8 starter singers, 0 lineups, 0 settings. Test data was then
+  restored from a database snapshot.
+- 75 tests / 16 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
+
+## 3.7.1 selective-song import
+
+- Selected-song exports now carry `exportScope: "songs"`; older selected files are recognized by
+  their `-N-songs-` filename.
+- Importing a selected export merges only the songs in that file: existing matching songs are
+  overwritten, missing songs are added, and the selected songs' keys/old-key rows are replaced.
+- Other songs, singers, lineups, settings, and update preferences are preserved.
+- Singer profiles are reused by ID/name; only missing singers are added and only those new singers'
+  pictures are written.
+- Full-library exports still replace the whole library after confirmation.
+- Verified on device: a selected export changed only song 1, preserved song 2, and kept 1 lineup,
+  3 singers, 7 assignments, 215 legacy rows, and all settings.
+- 73 tests / 16 suites pass, including new scope tests.
+
+## 3.7.0 package migration and layout
+
+- Application ID changed from `com.moimori.chordstorage` to `com.pusok3.chordstorage`; display name
+  remains **Chord Storage V2**.
+- This is a new app identity. Existing data was migrated by exporting from the old package and
+  importing into the new package; tested with 215 songs, 3 singers, 1 lineup, 7 saved keys,
+  214 old keys, and 1 picture.
+- Old-package installs cannot auto-update across the package boundary. New-package installs update
+  within the new package normally.
+- Music Theory is now a full screen route under Settings instead of a modal.
+- Removed the redundant **CONFIGURED SOURCE** block from App Updates.
+- Moved transpose/key controls into the BPM/time-signature row; Auto remains top-right in the
+  header. Previous/Next and the song counter remain pinned to the bottom.
+- 70 tests, TypeScript, ESLint, schema/migration checks pass; Expo Doctor 20/20.
+
+## 3.6.2 Music Theory touch fix
+
+- Removed the Pressable wrapper around the modal panel. The backdrop is now a sibling Pressable behind a plain panel, so the Music Theory ScrollView owns vertical drag gestures directly.
+- Verified on the emulator: scrolled from C major through F major; backdrop still closes the sheet.
+- Package ID and signing were intentionally not changed; see the package-rename discussion below.
+
+## Validation performed
+
+- Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
+  3 singers, lineup, picture).
+- Settings App Updates UI inspected; installed version reads **3.7.2 · build 25**.
+- The previous official folder URL in SQLite was automatically migrated to the new official folder.
+- The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
+  and matching latest.json were uploaded and verified in order.
+- Add Singer keyboard popup verified in the restored centered layout; tapping the dimmed backdrop
+  closes it.
+- Saved URL changed to an equivalent Drive URL, app restarted, value remained; official URL
+  restored afterward.
+- Check with no API key produced the expected configuration error and did not download anything.
+- Android unknown-source settings action verified to open the correct per-app screen.
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.2 (25)**
+  from the actual APK, size 34.76 MB, SHA-256 `2bfe3c0…`, generated `dist/latest.json` with no
+  `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
+  logged).
+- Production command correctly fails before building when the build-time Drive API key is absent.
+- Music Theory accepted vertical scrolling through F major after the modal-layering fix.
+- Auto-scroll was observed in Slow mode, then Medium, then Off; the header control stays reachable.
+- Sticky navigation showed `1 of 3 songs` and stayed above the system gesture bar.
+- Copy URL showed its toast and preserved the configured source.
+- App Updates opens from the Settings row; Copy URL and Check for Updates are one-line labels.
+- 70 tests, TypeScript, ESLint, schema and migration checks pass.
+- Expo Doctor 20/20 (see final checks).
+
+## Not validated / required manual work
+
+- **Google Drive API key:** configured in `.env.release.local` and verified in the production APK
+  bundle. A live in-app check successfully lists the public folder and reads `latest.json`.
+- **Google OAuth publishing credentials are configured.** The 3.7.2 APK and matching latest.json
+  were uploaded to the public folder and verified (APK 36,443,821 bytes, SHA-256 `2bfe3c0…`).
+- Real APK download/progress, checksum comparison, and installer intent were not exercised on a
+  separate 3.7.1 device. Unit validation covers URL/manifest/version handling; the live 3.7.2
+  manifest points to the verified APK.
+
+- Current release signing is the existing Android **debug keystore**. Updates from this project work
+  only with the same signing certificate. A stable production keystore is recommended and must
+  remain unchanged after distribution. Signing was deliberately not changed.
+- Camera capture remains untested on the headless emulator.
+- No physical-device testing.
+
+## Setup
+
+See [docs/UPDATES.md](docs/UPDATES.md) for Google Cloud API key, folder sharing, OAuth/service-account
+setup, release commands, and the test checklist. The implementation/test matrix is in
+[docs/UPDATES_REPORT.md](docs/UPDATES_REPORT.md).
+
+## Screenshots
+
+- [Chord reader layout with inline controls](docs/screenshots/3.7/chord-meta-inline.png)
+- [Music Theory page](docs/screenshots/3.7/music-theory-page.png)
+- [App Updates without duplicate source](docs/screenshots/3.7/app-updates-no-source.png)
+- [Church lineups icon](docs/screenshots/3.6.1/lineups-church-icon.png)
+- [Chord reader: pinned nav and auto control](docs/screenshots/3.6.1/chord-sticky-nav.png)
+- [Settings App Updates button](docs/screenshots/3.6/settings-app-updates-button.png)
+- [App Updates screen](docs/screenshots/3.6/app-updates-screen.png)
+- [Copy URL toast](docs/screenshots/3.6/copy-url-toast.png)
+- [Music Theory scrolling](docs/screenshots/3.6/music-theory-scroll.png)
+- [New folder check: latest.json missing](docs/screenshots/3.5/app-updates-empty-folder.png)
+- [Older UI screenshot index](docs/SCREENSHOTS.md)
+
+## Original material
+
+Original Flutter project untouched. Original CSV SHA-256 remains
+`907085e51fe459b44a01b2bb16ee2fd4436a870bf091a233a3fb4112aab76549`.
