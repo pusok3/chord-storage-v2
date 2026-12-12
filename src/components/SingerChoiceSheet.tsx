@@ -1,5 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SingerAvatar } from '@/components/SingerAvatar';
@@ -29,21 +31,21 @@ export function SingerChoiceSheet({
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable
-          onPress={() => undefined}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderTopLeftRadius: radii.xl,
-              borderTopRightRadius: radii.xl,
-              padding: spacing.lg,
-              paddingBottom: Math.max(insets.bottom, spacing.lg),
-            },
-          ]}>
+    <AnimatedPopup
+      visible={visible}
+      onClose={onClose}
+      backdropColor={colors.overlay}
+      panelStyle={[
+        styles.sheet,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          padding: spacing.lg,
+          paddingBottom: Math.max(insets.bottom, spacing.lg),
+        },
+      ]}>
           <View style={styles.header}>
             <Text style={[typography.heading, { color: colors.text, flex: 1 }]}>{title}</Text>
             <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="Close">
@@ -85,9 +87,7 @@ export function SingerChoiceSheet({
               />
             )}
           />
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </AnimatedPopup>
   );
 }
 
@@ -140,10 +140,6 @@ function ChoiceRow({
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
   sheet: {
     borderTopWidth: 1,
     width: '100%',

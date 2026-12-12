@@ -2,9 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
 import {
   FlatList,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { KeyBadge } from '@/components/ui';
 import type { SongSummary } from '@/db/types';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -26,11 +24,11 @@ export function SongPickerSheet(props: {
   onAdd: (songIds: number[]) => void;
   onClose: () => void;
 }) {
-  if (!props.visible) return null;
   return <SongPickerContent {...props} />;
 }
 
 function SongPickerContent({
+  visible,
   songs,
   existingIds,
   title = 'Add songs',
@@ -74,24 +72,22 @@ function SongPickerContent({
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <View
-          style={[
-            styles.panel,
-            {
-              height: '86%',
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderTopLeftRadius: radii.xl,
-              borderTopRightRadius: radii.xl,
-              paddingTop: spacing.md,
-              paddingBottom: Math.max(insets.bottom, spacing.sm),
-            },
-          ]}>
+    <AnimatedPopup
+      visible={visible}
+      onClose={onClose}
+      backdropColor={colors.overlay}
+      panelStyle={[
+        styles.panel,
+        {
+          height: '86%',
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          paddingTop: spacing.md,
+          paddingBottom: Math.max(insets.bottom, spacing.sm),
+        },
+      ]}>
           <View style={[styles.header, { paddingHorizontal: spacing.lg, gap: spacing.md }]}>
             <View style={{ flex: 1 }}>
               <Text style={[typography.heading, { color: colors.text }]}>{title}</Text>
@@ -240,17 +236,11 @@ function SongPickerContent({
               </Text>
             </Pressable>
           </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </AnimatedPopup>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
   panel: {
     width: '100%',
     borderTopWidth: 1,

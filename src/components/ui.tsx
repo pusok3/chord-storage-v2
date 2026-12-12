@@ -1,9 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleProp,
@@ -18,6 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PropsWithChildren, ReactNode, useMemo, useState } from 'react';
 
 import { KeyName, SHARP_KEYS } from '@/domain/music/notes';
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type ScreenProps = PropsWithChildren<{
@@ -489,21 +487,21 @@ export function KeyPickerSheet({
   }, []);
 
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
-      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable
-          onPress={() => undefined}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderTopLeftRadius: radii.xl,
-              borderTopRightRadius: radii.xl,
-              padding: spacing.lg,
-              paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm,
-            },
-          ]}>
+    <AnimatedPopup
+      visible={visible}
+      onClose={onClose}
+      backdropColor={colors.overlay}
+      panelStyle={[
+        styles.sheet,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          padding: spacing.lg,
+          paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm,
+        },
+      ]}>
           <View style={styles.sheetHeader}>
             <Text style={[typography.heading, { color: colors.text, flex: 1 }]}>{title}</Text>
             <IconButton name="close" accessibilityLabel="Close" onPress={onClose} />
@@ -571,9 +569,7 @@ export function KeyPickerSheet({
               </Text>
             </Pressable>
           ) : null}
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </AnimatedPopup>
   );
 }
 
@@ -597,24 +593,22 @@ export function ConfirmDialog({
   const { colors, spacing, typography, radii } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onCancel}>
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-        onPress={onCancel}>
-        <Pressable
-          onPress={() => undefined}
-          style={[
-            styles.dialog,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderTopLeftRadius: radii.xl,
-              borderTopRightRadius: radii.xl,
-              padding: spacing.xl,
-              paddingBottom: Math.max(insets.bottom, spacing.lg),
-              gap: spacing.md,
-            },
-          ]}>
+    <AnimatedPopup
+      visible={visible}
+      onClose={onCancel}
+      backdropColor={colors.overlay}
+      panelStyle={[
+        styles.dialog,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          padding: spacing.xl,
+          paddingBottom: Math.max(insets.bottom, spacing.lg),
+          gap: spacing.md,
+        },
+      ]}>
           <Text style={[typography.heading, { color: colors.text }]}>{title}</Text>
           <Text style={[typography.body, { color: colors.textMuted }]}>{message}</Text>
           <View style={[styles.dialogActions, { gap: spacing.sm, marginTop: spacing.sm }]}>
@@ -644,9 +638,7 @@ export function ConfirmDialog({
               </Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </AnimatedPopup>
   );
 }
 
@@ -668,53 +660,39 @@ export function ModalFormShell({
   const insets = useSafeAreaInsets();
   const centered = placement === 'center';
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}>
-        <View
-          style={[
-            centered ? styles.backdropCenter : styles.backdrop,
-            { flex: 1, backgroundColor: colors.overlay },
-          ]}>
-          <Pressable
-            accessibilityLabel="Close dialog"
-            onPress={onClose}
-            style={StyleSheet.absoluteFill}
-          />
-          <View
-            style={[
-              styles.modalPanel,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: centered ? radii.xl : undefined,
-                borderTopLeftRadius: radii.xl,
-                borderTopRightRadius: radii.xl,
-                borderBottomWidth: centered ? 1 : 0,
-                maxWidth: centered ? 560 : 680,
-                zIndex: 1,
-                elevation: 2,
-                padding: spacing.lg,
-                paddingBottom: Math.max(insets.bottom, spacing.lg),
-              },
-            ]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[typography.heading, { color: colors.text, flex: 1 }]}>{title}</Text>
-              <IconButton name="close" accessibilityLabel="Close" onPress={onClose} />
-            </View>
-            <ScrollView
-              style={{ maxHeight: 560, flexShrink: 1 }}
-              contentContainerStyle={{ gap: spacing.md, paddingVertical: spacing.sm }}
-              keyboardShouldPersistTaps="handled"
-              nestedScrollEnabled>
-              {children}
-            </ScrollView>
-            {footer}
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <AnimatedPopup
+      visible={visible}
+      onClose={onClose}
+      placement={centered ? 'center' : 'bottom'}
+      backdropColor={colors.overlay}
+      panelStyle={[
+        styles.modalPanel,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderRadius: centered ? radii.xl : undefined,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          borderBottomWidth: centered ? 1 : 0,
+          maxWidth: centered ? 560 : 680,
+          alignSelf: 'center',
+          padding: spacing.lg,
+          paddingBottom: Math.max(insets.bottom, spacing.lg),
+        },
+      ]}>
+      <View style={styles.sheetHeader}>
+        <Text style={[typography.heading, { color: colors.text, flex: 1 }]}>{title}</Text>
+        <IconButton name="close" accessibilityLabel="Close" onPress={onClose} />
+      </View>
+      <ScrollView
+        style={{ maxHeight: 560, flexShrink: 1 }}
+        contentContainerStyle={{ gap: spacing.md, paddingVertical: spacing.sm }}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled>
+        {children}
+      </ScrollView>
+      {footer}
+    </AnimatedPopup>
   );
 }
 

@@ -1,5 +1,10 @@
 # Screenshots
 
+## 3.7.5 popup motion, reference metadata, keyboard fix
+
+- [Reference song copies BPM/time](screenshots/3.7.5/add-song-reference-bpm-time.png)
+- [Outro above keyboard](screenshots/3.7.5/outro-above-keyboard.png)
+
 ## 3.7.4 add-song reference selector
 
 - [Reference selector empty/gray](screenshots/3.7.4/add-song-reference-empty.png)

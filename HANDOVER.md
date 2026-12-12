@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.7.4 handover
+# Chord Storage V2 — 3.7.5 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.7.4** (versionCode **27**)
-- **APK:** `dist/chord-storage-3.7.4-arm64.apk`
-- **SHA-256:** `27430b627890fe9b5ded702bcae76e3a9a71220406dc929b6b8e72394303c58e`
+- **Version:** **3.7.5** (versionCode **28**)
+- **APK:** `dist/chord-storage-3.7.5-arm64.apk`
+- **SHA-256:** `7afc8403e9055d7b5e34ab69386b583b46b028823fe9063782449c7d9b5415c2`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.7.4-arm64.apk
+adb install -r dist/chord-storage-3.7.5-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -88,6 +88,19 @@ read-back verification → single-file check.**
   scroll position resets invisibly.
 - Music Theory scrolling remains fixed.
 - 70 tests, TypeScript, ESLint, schema and migration checks pass.
+
+## 3.7.5 popup motion, reference metadata, and keyboard fix
+
+- Popup backgrounds now fade independently; panels slide in/out. Implemented with a shared
+  `AnimatedPopup` used by key/date/singer/song pickers, confirmations, forms, reset, legacy-key
+  dialog, and transpose sheet.
+- Reference song now also copies BPM and time signature, along with chord sections and original key.
+- Removed the obsolete **Legacy keys to assign** row from Settings.
+- Fixed the Add/Edit Song keyboard overlap: Android keyboard height is observed, added as scroll
+  bottom padding, and the Outro field automatically scrolls above the keyboard when focused.
+  Verified Outro fully visible above the keyboard.
+- Uploaded 3.7.5 (28) to Drive with matching latest.json.
+- 75 tests / 16 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
 
 ## 3.7.4 add-song reference selector
 
@@ -164,7 +177,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.7.4 · build 27**.
+- Settings App Updates UI inspected; installed version reads **3.7.5 · build 28**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -174,8 +187,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.4 (27)**
-  from the actual APK, size 34.77 MB, SHA-256 `27430b6…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.5 (28)**
+  from the actual APK, size 34.77 MB, SHA-256 `7afc840…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.

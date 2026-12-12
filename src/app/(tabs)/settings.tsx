@@ -7,7 +7,6 @@ import { ResetDataSheet } from '@/components/ResetDataSheet';
 import { Screen, SectionLabel } from '@/components/ui';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { countSongs } from '@/db/songs';
-import { countPendingLegacyKeys } from '@/db/legacy';
 import { countSingers } from '@/db/singers';
 import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -34,7 +33,6 @@ export default function SettingsScreen() {
   const [songCount, setSongCount] = useState<number | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [singerCount, setSingerCount] = useState<number | null>(null);
-  const [pendingCount, setPendingCount] = useState(0);
 
   useHardwareBack(() => {
     router.navigate('/');
@@ -44,11 +42,10 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      Promise.all([countSongs(), countPendingLegacyKeys(), countSingers()])
-        .then(([songs, pending, singers]) => {
+      Promise.all([countSongs(), countSingers()])
+        .then(([songs, singers]) => {
           if (!active) return;
           setSongCount(songs);
-          setPendingCount(pending);
           setSingerCount(singers);
         })
         .catch(() => undefined);
@@ -114,15 +111,6 @@ export default function SettingsScreen() {
 
         <View style={{ gap: spacing.sm }}>
           <SectionLabel>Library data</SectionLabel>
-          {pendingCount > 0 ? (
-            <SettingsRow
-              icon="archive-outline"
-              title="Legacy keys to assign"
-              subtitle="Old keys that still need a singer"
-              badge={String(pendingCount)}
-              onPress={() => router.push('/pending-legacy')}
-            />
-          ) : null}
           <SettingsRow
             icon="cloud-download-outline"
             title="Import data"
@@ -192,16 +180,15 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
 
-      {resetOpen ? (
-        <ResetDataSheet
-          onClose={() => setResetOpen(false)}
-          onReset={async () => {
-            await reloadSession();
-            await refreshRoster();
-            router.replace('/');
-          }}
-        />
-      ) : null}
+      <ResetDataSheet
+        visible={resetOpen}
+        onClose={() => setResetOpen(false)}
+        onReset={async () => {
+          await reloadSession();
+          await refreshRoster();
+          router.replace('/');
+        }}
+      />
     </Screen>
   );
 }

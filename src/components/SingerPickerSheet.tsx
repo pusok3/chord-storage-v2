@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SingerAvatar } from '@/components/SingerAvatar';
@@ -15,11 +17,11 @@ export function SingerPickerSheet(props: {
   onAdd: (singerIds: number[]) => void;
   onClose: () => void;
 }) {
-  if (!props.visible) return null;
   return <SingerPickerContent {...props} />;
 }
 
 function SingerPickerContent({
+  visible,
   singers,
   existingIds,
   onAdd,
@@ -50,21 +52,21 @@ function SingerPickerContent({
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable
-          onPress={() => undefined}
-          style={[
-            styles.panel,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderTopLeftRadius: radii.xl,
-              borderTopRightRadius: radii.xl,
-              paddingTop: spacing.md,
-              paddingBottom: Math.max(insets.bottom, spacing.sm),
-            },
-          ]}>
+    <AnimatedPopup
+      visible={visible}
+      onClose={onClose}
+      backdropColor={colors.overlay}
+      panelStyle={[
+        styles.panel,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          paddingTop: spacing.md,
+          paddingBottom: Math.max(insets.bottom, spacing.sm),
+        },
+      ]}>
           <View style={[styles.header, { paddingHorizontal: spacing.lg, gap: spacing.md }]}>
             <View style={{ flex: 1 }}>
               <Text style={[typography.heading, { color: colors.text }]}>Choose singers</Text>
@@ -174,17 +176,11 @@ function SingerPickerContent({
               </View>
             </View>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </AnimatedPopup>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
   panel: {
     height: '78%',
     width: '100%',

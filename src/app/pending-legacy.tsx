@@ -5,7 +5,6 @@ import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,6 +22,7 @@ import {
 } from '@/db/legacy';
 import { SHARP_KEYS, type KeyName } from '@/domain/music/notes';
 import { useApp } from '@/state/AppProvider';
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { useTheme } from '@/theme/ThemeProvider';
 import { goBackOrHome } from '@/lib/navigation';
 
@@ -188,25 +188,19 @@ export default function PendingLegacyScreen() {
         }
       />
 
-      <Modal
+      <AnimatedPopup
         visible={editing != null}
-        animationType="fade"
-        transparent
-        onRequestClose={() => setEditing(null)}>
-        <Pressable
-          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-          onPress={() => setEditing(null)}>
-          <Pressable
-            onPress={() => undefined}
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                padding: spacing.lg,
-                paddingBottom: Math.max(insets.bottom, spacing.lg),
-              },
-            ]}>
+        onClose={() => setEditing(null)}
+        backdropColor={colors.overlay}
+        panelStyle={[
+          styles.sheet,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            padding: spacing.lg,
+            paddingBottom: Math.max(insets.bottom, spacing.lg),
+          },
+        ]}>
             <View style={[styles.sheetHeader, { gap: spacing.sm }]}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[typography.heading, { color: colors.text }]}>
@@ -299,9 +293,7 @@ export default function PendingLegacyScreen() {
                 disabled={chosenSingerId == null}
               />
             </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      </AnimatedPopup>
     </Screen>
   );
 }

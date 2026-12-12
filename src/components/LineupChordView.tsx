@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { ChordChart } from '@/components/ChordChart';
 import type { Lineup, LineupSong } from '@/db/lineups';
 import { transposeChordText } from '@/domain/music/chords';
@@ -540,31 +541,23 @@ export function LineupChordView({
           </View>
         </Animated.View>
 
-        <Modal
-          transparent
+        <AnimatedPopup
           visible={transposeOpen}
-          animationType="fade"
-          onRequestClose={() => setTransposeOpen(false)}
+          onClose={() => setTransposeOpen(false)}
+          backdropColor={colors.overlay}
+          panelStyle={[
+            styles.transposeCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
+              padding: spacing.xl,
+              paddingBottom: Math.max(insets.bottom, spacing.lg),
+              gap: spacing.lg,
+            },
+          ]}
         >
-          <Pressable
-            style={[styles.modalBackdrop, { backgroundColor: colors.overlay }]}
-            onPress={() => setTransposeOpen(false)}
-          >
-            <Pressable
-              style={[
-                styles.transposeCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderTopLeftRadius: radii.xl,
-                  borderTopRightRadius: radii.xl,
-                  padding: spacing.xl,
-                  paddingBottom: Math.max(insets.bottom, spacing.lg),
-                  gap: spacing.lg,
-                },
-              ]}
-              onPress={() => undefined}
-            >
               <Text style={[typography.heading, { color: colors.text }]}>
                 Transpose
               </Text>
@@ -651,9 +644,7 @@ export function LineupChordView({
                   Done
                 </Text>
               </Pressable>
-            </Pressable>
-          </Pressable>
-        </Modal>
+        </AnimatedPopup>
       </View>
     </Modal>
   );

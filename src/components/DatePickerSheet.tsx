@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMonthYear, monthGrid, parseDateString, todayDateString } from '@/lib/dates';
@@ -14,11 +16,11 @@ export function DatePickerSheet(props: {
   onSelect: (date: string) => void;
   onClose: () => void;
 }) {
-  if (!props.visible) return null;
   return <DatePickerContent {...props} />;
 }
 
 function DatePickerContent({
+  visible,
   selected,
   onSelect,
   onClose,
@@ -43,23 +45,21 @@ function DatePickerContent({
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-        onPress={onClose}>
-        <Pressable
-          onPress={() => undefined}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderTopLeftRadius: radii.xl,
-              borderTopRightRadius: radii.xl,
-              padding: spacing.lg,
-              paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm,
-            },
-          ]}>
+    <AnimatedPopup
+      visible={visible}
+      onClose={onClose}
+      backdropColor={colors.overlay}
+      panelStyle={[
+        styles.sheet,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          padding: spacing.lg,
+          paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm,
+        },
+      ]}>
           <View style={styles.header}>
             <Text style={[typography.heading, { color: colors.text, flex: 1 }]}>
               Choose a date
@@ -167,17 +167,11 @@ function DatePickerContent({
             ]}>
             <Text style={[typography.smallStrong, { color: colors.accent }]}>Today</Text>
           </Pressable>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </AnimatedPopup>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
   sheet: {
     borderTopWidth: 1,
   },

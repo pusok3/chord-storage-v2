@@ -14,9 +14,11 @@ import { useTheme } from '@/theme/ThemeProvider';
 const CONFIRM = 'CONFIRM';
 
 export function ResetDataSheet({
+  visible,
   onClose,
   onReset,
 }: {
+  visible: boolean;
   onClose: () => void;
   onReset: () => Promise<void>;
 }) {
@@ -26,6 +28,13 @@ export function ResetDataSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canContinue = value.trim() === CONFIRM;
+
+  const closeSheet = () => {
+    setStep(1);
+    setValue('');
+    setError(null);
+    onClose();
+  };
 
   const advance = () => {
     if (!canContinue) return;
@@ -40,7 +49,7 @@ export function ResetDataSheet({
     setError(null);
     try {
       await resetLibraryData();
-      onClose();
+      closeSheet();
       await onReset();
       Alert.alert(
         'Fresh start',
@@ -54,14 +63,14 @@ export function ResetDataSheet({
 
   return (
     <ModalFormShell
-      visible
+      visible={visible}
       placement="center"
       title="Reset all data?"
-      onClose={busy ? () => undefined : onClose}
+      onClose={busy ? () => undefined : closeSheet}
       footer={
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <SecondaryButton label="Cancel" onPress={onClose} disabled={busy} />
+            <SecondaryButton label="Cancel" onPress={closeSheet} disabled={busy} />
           </View>
           <View style={{ flex: 1 }}>
             <PrimaryButton

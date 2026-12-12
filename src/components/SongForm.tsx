@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -88,6 +90,8 @@ export function SongForm({
   onRequestDelete?: () => void;
 }) {
   const { colors, spacing, typography, radii } = useTheme();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [lineupActiveIds, setLineupActiveIds] = useState<Set<number>>(() => new Set());
   const [title, setTitle] = useState(initialSong?.title ?? '');
   const [artist, setArtist] = useState(initialSong?.artist ?? '');
@@ -149,6 +153,23 @@ export function SongForm({
     };
   }, [mode]);
 
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  const scrollOutroIntoView = () => {
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
+  };
+
   const applyReferenceSong = async (summary: SongSummary | null) => {
     setReferenceSong(summary);
     if (!summary) return;
@@ -158,6 +179,8 @@ export function SongForm({
       const source = await getSong(summary.id);
       if (!source) throw new Error('The reference song could not be loaded.');
       setOriginalKey(source.originalKey);
+      setBpm(source.bpm == null ? '' : String(source.bpm));
+      setTimeSignature(normalizeTimeSignature(source.timeSignature));
       setSections({
         intro: source.intro,
         verse: source.verse,
@@ -167,7 +190,7 @@ export function SongForm({
         bridge: source.bridge,
         outro: source.outro,
       });
-      showToast(`Chords and original key copied from ${source.title}.`);
+      showToast(`Chords, key, BPM, and time signature copied from ${source.title}.`);
     } catch (referenceError) {
       setError(
         referenceError instanceof Error ? referenceError.message : String(referenceError),
@@ -277,10 +300,12 @@ export function SongForm({
         }
       />
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           padding: spacing.lg,
-          paddingBottom: spacing.xxxl,
+          paddingBottom:
+            spacing.xxxl + (Platform.OS === 'android' ? keyboardHeight : 0),
           gap: spacing.lg,
         }}>
         {error ? (
@@ -393,8 +418,8 @@ export function SongForm({
                 <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
               </Pressable>
               <Text style={[typography.small, { color: colors.textSubtle }]}>
-                Only the chord sections and original key are copied. Title, artist, BPM, and time
-                signature stay as entered.
+                Only the chord sections, original key, BPM, and time signature are copied. Title and
+                artist stay as entered.
               </Text>
             </View>
           ) : null}
@@ -557,6 +582,7 @@ export function SongForm({
               autoCapitalize="none"
               autoCorrect={false}
               spellCheck={false}
+              onFocus={section.key === 'outro' ? scrollOutroIntoView : undefined}
             />
           ))}
         </View>
