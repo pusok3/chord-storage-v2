@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.7.3 handover
+# Chord Storage V2 — 3.7.4 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.7.3** (versionCode **26**)
-- **APK:** `dist/chord-storage-3.7.3-arm64.apk`
-- **SHA-256:** `52a22027a28a29bf22d23e49f2e935db4ba95ed8cc4569ee1b9406f38b6958f1`
+- **Version:** **3.7.4** (versionCode **27**)
+- **APK:** `dist/chord-storage-3.7.4-arm64.apk`
+- **SHA-256:** `27430b627890fe9b5ded702bcae76e3a9a71220406dc929b6b8e72394303c58e`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.7.3-arm64.apk
+adb install -r dist/chord-storage-3.7.4-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -89,6 +89,18 @@ read-back verification → single-file check.**
 - Music Theory scrolling remains fixed.
 - 70 tests, TypeScript, ESLint, schema and migration checks pass.
 
+## 3.7.4 add-song reference selector
+
+- Add Song starts with **Singer keys collapsed**.
+- Added an optional **Reference song** selector directly below BPM/time signature. It is deliberately
+  muted/gray when no song is selected.
+- Selecting a saved reference copies only that song's chord sections and original key. Title,
+  artist, BPM, and time signature are left as entered.
+- Verified with a saved song: original key changed to E and Intro populated with
+  `E-A-G#m-[A-G#m-B-A]`; a confirmation toast appeared.
+- 3.7.4 (27) uploaded to Drive with matching latest.json.
+- 75 tests / 16 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
+
 ## 3.7.3 popup fades and chord copying
 
 - All popup modals now fade in/out instead of sliding; full-screen chord reader remains a full-screen screen.
@@ -152,7 +164,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.7.3 · build 26**.
+- Settings App Updates UI inspected; installed version reads **3.7.4 · build 27**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -162,8 +174,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.3 (26)**
-  from the actual APK, size 34.76 MB, SHA-256 `52a2202…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.4 (27)**
+  from the actual APK, size 34.77 MB, SHA-256 `27430b6…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.

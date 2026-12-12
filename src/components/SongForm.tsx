@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 
+import { ReferenceSongSheet } from '@/components/ReferenceSongSheet';
 import { SingerAvatar } from '@/components/SingerAvatar';
 import {
   InlineNotice,
@@ -20,9 +22,10 @@ import {
   SectionLabel,
   TextField,
 } from '@/components/ui';
-import type { SingerKeyChoice } from '@/db/songs';
+import { getSong, listSongSummaries, type SingerKeyChoice } from '@/db/songs';
 import { listLineupSingerIdsForSong } from '@/db/lineups';
-import type { Song, Singer } from '@/db/types';
+import type { Song, SongSummary, Singer } from '@/db/types';
+import { useToast } from '@/components/ToastProvider';
 import { normalizeChordText, transposeChordText } from '@/domain/music/chords';
 import { KeyName } from '@/domain/music/notes';
 import {
@@ -111,7 +114,12 @@ export function SongForm({
     return initial;
   });
   const [picker, setPicker] = useState<SingerPickerState>(null);
-  const [singerKeysOpen, setSingerKeysOpen] = useState(mode === 'create');
+  const [singerKeysOpen, setSingerKeysOpen] = useState(false);
+  const [referenceSongs, setReferenceSongs] = useState<SongSummary[]>([]);
+  const [referenceSong, setReferenceSong] = useState<SongSummary | null>(null);
+  const [referenceOpen, setReferenceOpen] = useState(false);
+  const [referenceLoading, setReferenceLoading] = useState(false);
+  const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -127,6 +135,47 @@ export function SongForm({
       cancelled = true;
     };
   }, [initialSong]);
+
+  useEffect(() => {
+    if (mode !== 'create') return;
+    let cancelled = false;
+    listSongSummaries({ sort: 'title' })
+      .then((rows) => {
+        if (!cancelled) setReferenceSongs(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [mode]);
+
+  const applyReferenceSong = async (summary: SongSummary | null) => {
+    setReferenceSong(summary);
+    if (!summary) return;
+    setReferenceLoading(true);
+    setError(null);
+    try {
+      const source = await getSong(summary.id);
+      if (!source) throw new Error('The reference song could not be loaded.');
+      setOriginalKey(source.originalKey);
+      setSections({
+        intro: source.intro,
+        verse: source.verse,
+        preChorus: source.preChorus,
+        chorus: source.chorus,
+        instrumental: source.instrumental,
+        bridge: source.bridge,
+        outro: source.outro,
+      });
+      showToast(`Chords and original key copied from ${source.title}.`);
+    } catch (referenceError) {
+      setError(
+        referenceError instanceof Error ? referenceError.message : String(referenceError),
+      );
+    } finally {
+      setReferenceLoading(false);
+    }
+  };
 
   const hasChartContent = useMemo(
     () => SECTION_DEFS.some((section) => sections[section.key].trim().length > 0),
@@ -293,6 +342,62 @@ export function SongForm({
               </View>
             </View>
           </View>
+
+          {mode === 'create' ? (
+            <View style={{ gap: spacing.xs }}>
+              <Text style={[typography.smallStrong, { color: colors.textMuted }]}>
+                Reference song{' '}
+                <Text style={{ color: colors.textSubtle, fontWeight: '400' }}>
+                  (optional)
+                </Text>
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Choose a reference song"
+                onPress={() => setReferenceOpen(true)}
+                disabled={referenceLoading}
+                style={({ pressed }) => [
+                  styles.referenceRow,
+                  {
+                    backgroundColor: referenceSong ? colors.surface : colors.surfaceMuted,
+                    borderColor: referenceSong ? colors.borderStrong : colors.border,
+                    borderRadius: radii.md,
+                    padding: spacing.md,
+                    opacity: referenceSong ? 1 : 0.65,
+                  },
+                  pressed && { backgroundColor: colors.surfaceMuted },
+                ]}>
+                {referenceLoading ? (
+                  <ActivityIndicator color={colors.accent} size="small" />
+                ) : (
+                  <Ionicons
+                    name="copy-outline"
+                    size={19}
+                    color={referenceSong ? colors.accent : colors.textSubtle}
+                  />
+                )}
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={[
+                      typography.bodyStrong,
+                      { color: referenceSong ? colors.text : colors.textMuted },
+                    ]}>
+                    {referenceSong ? referenceSong.title : 'No reference song'}
+                  </Text>
+                  <Text style={[typography.small, { color: colors.textMuted }]}>
+                    {referenceSong
+                      ? `${referenceSong.artist || 'Unknown artist'} · original key ${referenceSong.originalKey}`
+                      : 'Choose a saved song to copy its chords and original key.'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+              </Pressable>
+              <Text style={[typography.small, { color: colors.textSubtle }]}>
+                Only the chord sections and original key are copied. Title, artist, BPM, and time
+                signature stay as entered.
+              </Text>
+            </View>
+          ) : null}
 
         </View>
 
@@ -475,6 +580,16 @@ export function SongForm({
         ) : null}
       </ScrollView>
 
+      {mode === 'create' ? (
+        <ReferenceSongSheet
+          visible={referenceOpen}
+          songs={referenceSongs}
+          selectedId={referenceSong?.id ?? null}
+          onSelect={applyReferenceSong}
+          onClose={() => setReferenceOpen(false)}
+        />
+      ) : null}
+
       <KeyPickerSheet
         visible={picker != null}
         title={
@@ -524,6 +639,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
+  },
+  referenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    gap: 10,
   },
   singerPanel: {
     borderWidth: 1,

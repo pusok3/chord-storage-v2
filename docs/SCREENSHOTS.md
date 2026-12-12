@@ -1,5 +1,10 @@
 # Screenshots
 
+## 3.7.4 add-song reference selector
+
+- [Reference selector empty/gray](screenshots/3.7.4/add-song-reference-empty.png)
+- [Reference selected](screenshots/3.7.4/add-song-reference-selected.png)
+
 ## 3.7.3 popup fades and chord copying
 
 - [Song detail copy hint](screenshots/3.7.3/song-detail-copy-hint.png)
