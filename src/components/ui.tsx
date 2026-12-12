@@ -489,7 +489,7 @@ export function KeyPickerSheet({
   }, []);
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <Pressable
           onPress={() => undefined}
@@ -597,7 +597,7 @@ export function ConfirmDialog({
   const { colors, spacing, typography, radii } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onCancel}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onCancel}>
       <Pressable
         style={[styles.backdrop, { backgroundColor: colors.overlay }]}
         onPress={onCancel}>
@@ -668,7 +668,7 @@ export function ModalFormShell({
   const insets = useSafeAreaInsets();
   const centered = placement === 'center';
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}>

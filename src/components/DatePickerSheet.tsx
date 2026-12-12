@@ -43,7 +43,7 @@ function DatePickerContent({
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
         style={[styles.backdrop, { backgroundColor: colors.overlay }]}
         onPress={onClose}>

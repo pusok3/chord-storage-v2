@@ -543,7 +543,7 @@ export function LineupChordView({
         <Modal
           transparent
           visible={transposeOpen}
-          animationType="slide"
+          animationType="fade"
           onRequestClose={() => setTransposeOpen(false)}
         >
           <Pressable

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { useCallback, useMemo, useState } from 'react';
@@ -279,15 +280,32 @@ export default function SongDetailScreen() {
             />
           </View>
 
+          <InlineNotice icon="information-circle-outline">
+            This view is for testing the singer&apos;s key. To edit the song&apos;s chords, tap
+            the edit icon in the top right. Long-press a chord section to copy it.
+          </InlineNotice>
+
           {transposedSections.length === 0 ? (
             <InlineNotice icon="document-text-outline">
               This song has no chord chart sections yet. Use Edit to add chords.
             </InlineNotice>
           ) : (
             transposedSections.map((section) => (
-              <View
+              <Pressable
                 key={section.key}
-                style={[
+                accessibilityRole="button"
+                accessibilityLabel={`Copy ${section.label} chords`}
+                accessibilityHint="Long press to copy this section's chords."
+                delayLongPress={350}
+                onLongPress={async () => {
+                  try {
+                    await Clipboard.setStringAsync(section.text);
+                    showToast(`${section.label} chords copied.`);
+                  } catch {
+                    showToast('Could not copy the chords.', 'error');
+                  }
+                }}
+                style={({ pressed }) => [
                   styles.chartCard,
                   {
                     backgroundColor: colors.surface,
@@ -295,6 +313,7 @@ export default function SongDetailScreen() {
                     borderRadius: radii.md,
                     padding: spacing.lg,
                     gap: spacing.sm,
+                    opacity: pressed ? 0.85 : 1,
                   },
                 ]}>
                 <Text
@@ -309,7 +328,7 @@ export default function SongDetailScreen() {
                   chartKey={displayKey}
                   numbersMode={numbersMode}
                 />
-              </View>
+              </Pressable>
             ))
           )}
         </View>

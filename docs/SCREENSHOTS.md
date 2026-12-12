@@ -1,5 +1,10 @@
 # Screenshots
 
+## 3.7.3 popup fades and chord copying
+
+- [Song detail copy hint](screenshots/3.7.3/song-detail-copy-hint.png)
+- [Verse chords copied toast](screenshots/3.7.3/verse-chords-copied.png)
+
 ## 3.7.2 import/reset/export revisions
 
 - [Legacy import with old app logo](screenshots/3.7.2/legacy-import-old-app.png)

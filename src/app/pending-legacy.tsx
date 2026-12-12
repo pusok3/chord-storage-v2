@@ -190,7 +190,7 @@ export default function PendingLegacyScreen() {
 
       <Modal
         visible={editing != null}
-        animationType="slide"
+        animationType="fade"
         transparent
         onRequestClose={() => setEditing(null)}>
         <Pressable
