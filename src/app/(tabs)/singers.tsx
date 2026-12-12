@@ -7,6 +7,7 @@ import {
   Alert,
   FlatList,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -262,8 +263,14 @@ export default function SingersScreen() {
           gap: spacing.md,
           flexGrow: 1,
         }}
-        refreshing={loading}
-        onRefresh={load}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={load}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
         initialNumToRender={8}
         maxToRenderPerBatch={8}
         windowSize={7}

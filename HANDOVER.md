@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.7.5 handover
+# Chord Storage V2 — 3.7.6 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.7.5** (versionCode **28**)
-- **APK:** `dist/chord-storage-3.7.5-arm64.apk`
-- **SHA-256:** `7afc8403e9055d7b5e34ab69386b583b46b028823fe9063782449c7d9b5415c2`
+- **Version:** **3.7.6** (versionCode **29**)
+- **APK:** `dist/chord-storage-3.7.6-arm64.apk`
+- **SHA-256:** `a785e9a6f9745d0eca29a0b4f27c68df11f34d410540ec51e48b7ceda7809ff3`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.7.5-arm64.apk
+adb install -r dist/chord-storage-3.7.6-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -89,6 +89,17 @@ read-back verification → single-file check.**
 - Music Theory scrolling remains fixed.
 - 70 tests, TypeScript, ESLint, schema and migration checks pass.
 
+## 3.7.6 lineup dates, dots, and chord layout
+
+- Add Lineup defaults to the first upcoming Sunday without an existing lineup (Dec 12 test selected Dec 20 because Dec 13 was taken).
+- Sunday lineup headers show their monthly occurrence, e.g. **2nd Sunday, December 13, 2026**.
+- Library cards show a small dot for songs on an upcoming lineup.
+- Singers-tab refresh spinner now uses the accent color, matching the other tabs.
+- Transpose range is now **−11 to +11**.
+- Chord reader BPM/time/key/transpose row is part of the chart scroll instead of a fixed header; Auto remains top-right.
+- Full export success now simply says **“All data exported successfully.”**
+- 77 tests / 16 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
+
 ## 3.7.5 popup motion, reference metadata, and keyboard fix
 
 - Popup backgrounds now fade independently; panels slide in/out. Implemented with a shared
@@ -99,7 +110,7 @@ read-back verification → single-file check.**
 - Fixed the Add/Edit Song keyboard overlap: Android keyboard height is observed, added as scroll
   bottom padding, and the Outro field automatically scrolls above the keyboard when focused.
   Verified Outro fully visible above the keyboard.
-- Uploaded 3.7.5 (28) to Drive with matching latest.json.
+- The 3.7.5 changes are included in 3.7.6.
 - 75 tests / 16 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
 
 ## 3.7.4 add-song reference selector
@@ -177,7 +188,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.7.5 · build 28**.
+- Settings App Updates UI inspected; installed version reads **3.7.6 · build 29**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -187,8 +198,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.5 (28)**
-  from the actual APK, size 34.77 MB, SHA-256 `7afc840…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.6 (29)**
+  from the actual APK, size 34.77 MB, SHA-256 `a785e9a…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.

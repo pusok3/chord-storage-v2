@@ -52,6 +52,30 @@ export function formatLongDate(value: string): string {
   return `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
+/** First Sunday after today that does not already have a lineup. */
+export function nextAvailableSundayDateString(
+  existingDates: Iterable<string>,
+  from: Date = new Date(),
+): string {
+  const taken = new Set(existingDates);
+  let candidate = nextSundayDateString(from);
+  while (taken.has(candidate)) {
+    candidate = nextSundayDateString(parseDateString(candidate));
+  }
+  return candidate;
+}
+
+/** “1st Sunday, December 13, 2026” for Sundays; otherwise normal long date. */
+export function formatLineupDate(value: string): string {
+  const date = parseDateString(value);
+  const long = formatLongDate(value);
+  if (date.getDay() !== 0) return long;
+  const nth = Math.floor((date.getDate() - 1) / 7) + 1;
+  const suffix =
+    nth === 1 ? 'st' : nth === 2 ? 'nd' : nth === 3 ? 'rd' : 'th';
+  return `${nth}${suffix} ${long}`;
+}
+
 export function formatMonthYear(year: number, monthIndex: number): string {
   return `${MONTHS[monthIndex]} ${year}`;
 }

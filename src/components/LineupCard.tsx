@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SingerAvatar } from '@/components/SingerAvatar';
 import type { Lineup, LineupSong } from '@/db/lineups';
-import { formatLongDate } from '@/lib/dates';
+import { formatLineupDate } from '@/lib/dates';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export function LineupCard({
@@ -50,7 +50,7 @@ export function LineupCard({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${formatLongDate(lineup.date)}, ${
+        accessibilityLabel={`${formatLineupDate(lineup.date)}, ${
           expanded ? 'hide' : 'show'
         } songs.`}
         onPress={onToggle}
@@ -68,8 +68,11 @@ export function LineupCard({
             style={[
               typography.bodyStrong,
               { color: colors.text, flex: 1, fontSize: 17, lineHeight: 23 },
-            ]}>
-            {formatLongDate(lineup.date)}
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}>
+            {formatLineupDate(lineup.date)}
           </Text>
           <Ionicons
             name={expanded ? 'chevron-up' : 'chevron-down'}

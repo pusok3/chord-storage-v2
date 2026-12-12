@@ -30,8 +30,8 @@ const SECTION_DEFS = [
   { key: 'outro', label: 'Outro' },
 ] as const;
 
-const TRANSPOSE_MIN = -12;
-const TRANSPOSE_MAX = 12;
+const TRANSPOSE_MIN = -11;
+const TRANSPOSE_MAX = 11;
 
 type AutoScrollMode = 'off' | 'slow' | 'medium';
 const AUTO_SCROLL_SPEEDS: Record<Exclude<AutoScrollMode, 'off'>, number> = {
@@ -262,11 +262,25 @@ export function LineupChordView({
             </Pressable>
           </View>
 
-          <View
-            style={{
+          <ScrollView
+            ref={scrollRef}
+            style={{ flex: 1 }}
+            onScroll={(event) => {
+              offsetRef.current = event.nativeEvent.contentOffset.y;
+              contentHeightRef.current = event.nativeEvent.contentSize.height;
+            }}
+            onContentSizeChange={(_, height) => {
+              contentHeightRef.current = height;
+            }}
+            onLayout={(event) => {
+              viewportHeightRef.current = event.nativeEvent.layout.height;
+            }}
+            scrollEventThrottle={16}
+            contentContainerStyle={{
               paddingHorizontal: 18,
-              paddingTop: spacing.sm,
-              paddingBottom: spacing.sm,
+              paddingTop: spacing.md,
+              paddingBottom: spacing.xl,
+              gap: spacing.lg,
             }}
           >
             <View style={styles.metaRow}>
@@ -379,29 +393,6 @@ export function LineupChordView({
                 </Text>
               </Pressable>
             </View>
-          </View>
-
-          <ScrollView
-            ref={scrollRef}
-            style={{ flex: 1 }}
-            onScroll={(event) => {
-              offsetRef.current = event.nativeEvent.contentOffset.y;
-              contentHeightRef.current = event.nativeEvent.contentSize.height;
-            }}
-            onContentSizeChange={(_, height) => {
-              contentHeightRef.current = height;
-            }}
-            onLayout={(event) => {
-              viewportHeightRef.current = event.nativeEvent.layout.height;
-            }}
-            scrollEventThrottle={16}
-            contentContainerStyle={{
-              paddingHorizontal: 18,
-              paddingTop: spacing.md,
-              paddingBottom: spacing.xl,
-              gap: spacing.lg,
-            }}
-          >
             {missingKey ? (
               <View
                 style={[
@@ -558,92 +549,84 @@ export function LineupChordView({
             },
           ]}
         >
-              <Text style={[typography.heading, { color: colors.text }]}>
-                Transpose
-              </Text>
-              <View style={styles.transposeRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Decrease transpose"
-                  disabled={transposeDraft <= TRANSPOSE_MIN}
-                  onPress={() => applyTranspose(-1)}
-                  style={[
-                    styles.transposeArrow,
-                    {
-                      borderColor: colors.border,
-                      borderRadius: radii.md,
-                      opacity: transposeDraft <= TRANSPOSE_MIN ? 0.35 : 1,
-                    },
-                  ]}
-                >
-                  <Ionicons name="chevron-back" size={24} color={colors.text} />
-                </Pressable>
-                <View style={{ alignItems: 'center', gap: 2 }}>
-                  <Text
-                    style={[
-                      typography.display,
-                      {
-                        color: colors.accent,
-                        fontVariant: ['tabular-nums'],
-                      },
-                    ]}
-                  >
-                    {signed(transposeDraft)}
-                  </Text>
-                  <Text
-                    style={[typography.caption, { color: colors.textMuted }]}
-                  >
-                    Chords {baseKey} →{' '}
-                    {transposeNote(baseKey, transposeDraft) ?? baseKey}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Increase transpose"
-                  disabled={transposeDraft >= TRANSPOSE_MAX}
-                  onPress={() => applyTranspose(1)}
-                  style={[
-                    styles.transposeArrow,
-                    {
-                      borderColor: colors.border,
-                      borderRadius: radii.md,
-                      opacity: transposeDraft >= TRANSPOSE_MAX ? 0.35 : 1,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={24}
-                    color={colors.text}
-                  />
-                </Pressable>
-              </View>
+          <Text style={[typography.heading, { color: colors.text }]}>
+            Transpose
+          </Text>
+          <View style={styles.transposeRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Decrease transpose"
+              disabled={transposeDraft <= TRANSPOSE_MIN}
+              onPress={() => applyTranspose(-1)}
+              style={[
+                styles.transposeArrow,
+                {
+                  borderColor: colors.border,
+                  borderRadius: radii.md,
+                  opacity: transposeDraft <= TRANSPOSE_MIN ? 0.35 : 1,
+                },
+              ]}
+            >
+              <Ionicons name="chevron-back" size={24} color={colors.text} />
+            </Pressable>
+            <View style={{ alignItems: 'center', gap: 2 }}>
               <Text
                 style={[
-                  typography.small,
-                  { color: colors.textMuted, textAlign: 'center' },
-                ]}
-              >
-                The saved key stays {baseKey}. Only the chords shown here move.
-              </Text>
-              <Pressable
-                onPress={() => setTransposeOpen(false)}
-                style={({ pressed }) => [
-                  styles.transposeDone,
+                  typography.display,
                   {
-                    backgroundColor: pressed
-                      ? colors.primaryPressed
-                      : colors.primary,
-                    borderRadius: radii.md,
+                    color: colors.accent,
+                    fontVariant: ['tabular-nums'],
                   },
                 ]}
               >
-                <Text
-                  style={[typography.bodyStrong, { color: colors.onPrimary }]}
-                >
-                  Done
-                </Text>
-              </Pressable>
+                {signed(transposeDraft)}
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                Chords {baseKey} →{' '}
+                {transposeNote(baseKey, transposeDraft) ?? baseKey}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Increase transpose"
+              disabled={transposeDraft >= TRANSPOSE_MAX}
+              onPress={() => applyTranspose(1)}
+              style={[
+                styles.transposeArrow,
+                {
+                  borderColor: colors.border,
+                  borderRadius: radii.md,
+                  opacity: transposeDraft >= TRANSPOSE_MAX ? 0.35 : 1,
+                },
+              ]}
+            >
+              <Ionicons name="chevron-forward" size={24} color={colors.text} />
+            </Pressable>
+          </View>
+          <Text
+            style={[
+              typography.small,
+              { color: colors.textMuted, textAlign: 'center' },
+            ]}
+          >
+            The saved key stays {baseKey}. Only the chords shown here move.
+          </Text>
+          <Pressable
+            onPress={() => setTransposeOpen(false)}
+            style={({ pressed }) => [
+              styles.transposeDone,
+              {
+                backgroundColor: pressed
+                  ? colors.primaryPressed
+                  : colors.primary,
+                borderRadius: radii.md,
+              },
+            ]}
+          >
+            <Text style={[typography.bodyStrong, { color: colors.onPrimary }]}>
+              Done
+            </Text>
+          </Pressable>
         </AnimatedPopup>
       </View>
     </Modal>

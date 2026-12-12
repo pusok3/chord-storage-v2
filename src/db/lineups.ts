@@ -219,6 +219,14 @@ function assembleLineups(
   });
 }
 
+export async function listLineupDates(): Promise<string[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ lineup_date: string }>(
+    'SELECT lineup_date FROM lineups ORDER BY lineup_date ASC',
+  );
+  return rows.map((row) => row.lineup_date);
+}
+
 export async function listLineups(): Promise<Lineup[]> {
   const db = await getDatabase();
   const [lineupRows, songRows] = await Promise.all([

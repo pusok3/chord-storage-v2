@@ -33,6 +33,7 @@ import {
 import { listSingers } from '@/db/singers';
 import {
   getLeaderKeyLookup,
+  listLineupDates,
   type Lineup,
   type LineupInput,
   type LineupSongInput,
@@ -40,7 +41,7 @@ import {
 } from '@/db/lineups';
 import type { Singer, SongSummary } from '@/db/types';
 import type { KeyName } from '@/domain/music/notes';
-import { formatLongDate, nextSundayDateString } from '@/lib/dates';
+import { formatLongDate, nextAvailableSundayDateString } from '@/lib/dates';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type FormSong = {
@@ -93,9 +94,7 @@ export function LineupForm({
   const { colors, spacing, typography, radii } = useTheme();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
-  const [date, setDate] = useState<string | null>(
-    initial?.date ?? (mode === 'create' ? nextSundayDateString() : null),
-  );
+  const [date, setDate] = useState<string | null>(initial?.date ?? null);
   const [leadershipMode, setLeadershipMode] = useState<LeadershipMode>(
     initial?.mode ?? 'single',
   );
@@ -120,13 +119,17 @@ export function LineupForm({
     let cancelled = false;
     (async () => {
       try {
-        const [singers, options] = await Promise.all([
+        const [singers, options, lineupDates] = await Promise.all([
           listSingers(true),
           listSongSummaries({ sort: 'title' }),
+          listLineupDates(),
         ]);
         if (cancelled) return;
         setAllSingers(singers);
         setSongOptions(options);
+        if (mode === 'create' && !initial) {
+          setDate((current) => current ?? nextAvailableSundayDateString(lineupDates));
+        }
         if (startWithSongPicker && !autoOpenedSongPicker.current) {
           autoOpenedSongPicker.current = true;
           setSongPickerOpen(true);
@@ -142,7 +145,7 @@ export function LineupForm({
     return () => {
       cancelled = true;
     };
-  }, [startWithSongPicker]);
+  }, [initial, mode, startWithSongPicker]);
 
   const singerById = useMemo(
     () => new Map(allSingers.map((singer) => [singer.id, singer])),

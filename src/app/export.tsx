@@ -97,7 +97,7 @@ export default function ExportScreen() {
           : '';
       const text = selective
         ? `Export ready with ${exportedSongCount} song${exportedSongCount === 1 ? '' : 's'} and ${exportedSingerCount} singer${exportedSingerCount === 1 ? '' : 's'} included.${missing}`
-        : `All data exported with ${result.photoCount} singer picture${result.photoCount === 1 ? '' : 's'}.${missing}`;
+        : `All data exported successfully.${missing}`;
       setMessage(text);
       showToast(text);
     } catch (error) {

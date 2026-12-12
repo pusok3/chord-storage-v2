@@ -1,5 +1,10 @@
 # Screenshots
 
+## 3.7.6 lineup dates/library dots
+
+- [Library dots for lineup songs](screenshots/3.7.6/library-lineup-dots.png)
+- [Nth Sunday lineup header](screenshots/3.7.6/lineups-nth-sunday.png)
+
 ## 3.7.5 popup motion, reference metadata, keyboard fix
 
 - [Reference song copies BPM/time](screenshots/3.7.5/add-song-reference-bpm-time.png)

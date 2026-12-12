@@ -40,6 +40,7 @@ type SongSummaryRow = Pick<
   | 'updated_at'
 > & {
   active_key: KeyName | null;
+  on_lineup: number;
 };
 
 export type SongSort = 'recent' | 'title' | 'artist' | 'lineup' | 'home';
@@ -80,6 +81,7 @@ function mapSummary(row: SongSummaryRow): SongSummary {
     isHome: row.is_home === 1,
     updatedAt: row.updated_at,
     assignmentKey: row.active_key,
+    onLineup: row.on_lineup === 1,
   };
 }
 
@@ -137,7 +139,13 @@ export async function listSongSummaries(options: {
 
   const rows = await db.getAllAsync<SongSummaryRow>(
     `SELECT s.id, s.title, s.artist, s.original_key, s.is_home, s.updated_at,
-            ssk.assigned_key AS active_key
+            ssk.assigned_key AS active_key,
+            EXISTS (
+              SELECT 1 FROM lineup_songs ls
+              JOIN lineups l ON l.id = ls.lineup_id
+              WHERE ls.song_id = s.id
+                AND l.lineup_date >= date('now','localtime')
+            ) AS on_lineup
      FROM songs s
      LEFT JOIN song_singer_keys ssk
        ON ssk.song_id = s.id AND ssk.singer_id = ?

@@ -9,6 +9,7 @@ export type SongCardProps = {
   artist: string;
   keyValue: string;
   keyCaption: string;
+  onLineup?: boolean;
   missingAssignment?: boolean;
   missingName?: string | null;
   onPress: () => void;
@@ -20,6 +21,7 @@ export function SongCard({
   artist,
   keyValue,
   keyCaption,
+  onLineup = false,
   missingAssignment = false,
   missingName = null,
   onPress,
@@ -29,7 +31,7 @@ export function SongCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}`}
+      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${onLineup ? ', on a lineup' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -43,11 +45,23 @@ export function SongCard({
       ]}>
       <View style={styles.topRow}>
         <View style={{ flex: 1, gap: 3 }}>
-          <Text
-            numberOfLines={2}
-            style={[typography.bodyStrong, { color: colors.text, fontSize: 17, lineHeight: 22 }]}>
-            {title}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text
+              numberOfLines={2}
+              style={[
+                typography.bodyStrong,
+                { color: colors.text, fontSize: 17, lineHeight: 22, flex: 1 },
+              ]}>
+              {title}
+            </Text>
+            {onLineup ? (
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: colors.secondary }}
+              />
+            ) : null}
+          </View>
           <Text
             numberOfLines={1}
             style={[typography.small, { color: colors.textMuted }]}>

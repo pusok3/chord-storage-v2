@@ -27,6 +27,7 @@ export type SongSummary = Pick<
   'id' | 'title' | 'artist' | 'originalKey' | 'isHome' | 'updatedAt'
 > & {
   assignmentKey?: KeyName | null;
+  onLineup?: boolean;
 };
 
 export type Singer = {
