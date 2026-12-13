@@ -1,4 +1,5 @@
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import {
   createContext,
   PropsWithChildren,
@@ -7,7 +8,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { getDatabase } from '@/db/client';
 import {
@@ -19,7 +20,7 @@ import {
   listReferencedSingerPhotoPaths,
 } from '@/db/singers';
 import type { Singer } from '@/db/types';
-import { ThemeMode, lightColors, spacing } from '@/theme/tokens';
+import { ThemeMode, darkColors, lightColors, spacing } from '@/theme/tokens';
 import { cleanupOrphanedSingerPhotos } from '@/lib/singerPhotos';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
@@ -51,12 +52,20 @@ export function AppProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      const startedAt = Date.now();
+      const waitForBrand = async () => {
+        const remaining = 1500 - (Date.now() - startedAt);
+        if (remaining > 0) {
+          await new Promise((resolve) => setTimeout(resolve, remaining));
+        }
+      };
       try {
         await getDatabase();
         const [themeMode, singers] = await Promise.all([
           getThemeMode(),
           listActiveSingers(),
         ]);
+        await waitForBrand();
         if (cancelled) return;
         setBoot({
           status: 'ready',
@@ -68,6 +77,7 @@ export function AppProvider({ children }: PropsWithChildren) {
           .then((paths) => cleanupOrphanedSingerPhotos(paths))
           .catch(() => undefined);
       } catch (error) {
+        await waitForBrand();
         if (!cancelled) {
           setBoot({
             status: 'error',
@@ -82,10 +92,10 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
-    if (boot.status !== 'loading') {
-      SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, [boot.status]);
+    // The custom boot screen below carries the ministry name; hide the native
+    // splash once this screen has committed so the transition is seamless.
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
 
   const selectThemeMode = useCallback(async (mode: ThemeMode) => {
     setBoot((current) =>
@@ -116,7 +126,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   if (boot.status === 'loading') {
-    return null;
+    return <BootLoadingScreen />;
   }
 
   if (boot.status === 'error') {
@@ -146,6 +156,25 @@ export function useApp(): AppContextValue {
   return context;
 }
 
+function BootLoadingScreen() {
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? darkColors : lightColors;
+  return (
+    <View style={[styles.bootRoot, { backgroundColor: colors.background }]}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Image
+        source={require('../../assets/images/splash-icon.png')}
+        style={styles.bootLogo}
+        resizeMode="contain"
+        accessible={false}
+      />
+      <Text style={[styles.bootText, { color: colors.text }]}>
+        WISDOM Villa Esmeralda
+      </Text>
+    </View>
+  );
+}
+
 function BootError({ message }: { message: string }) {
   const colors = lightColors;
   return (
@@ -160,6 +189,24 @@ function BootError({ message }: { message: string }) {
 }
 
 const styles = StyleSheet.create({
+  bootRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  bootLogo: {
+    width: 112,
+    height: 112,
+  },
+  bootText: {
+    marginTop: spacing.md,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '600',
+    letterSpacing: 1.1,
+    textAlign: 'center',
+  },
   errorRoot: {
     flex: 1,
     justifyContent: 'center',

@@ -18,7 +18,7 @@ Files in the folder:
     "updatedAt": "...",
     "songId": 2,
     "songTitle": "Praise",
-    "appVersion": "3.7.9"
+    "appVersion": "3.8.5"
   }
   ```
 

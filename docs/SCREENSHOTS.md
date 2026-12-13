@@ -1,5 +1,10 @@
 # Screenshots
 
+## 3.8.5 comparison/loading
+
+- [Branded loading screen](screenshots/3.8.5/loading-brand.png)
+- [Transposition comparison mode](screenshots/3.8.5/comparison-mode.png)
+
 ## 3.7.9 creator mode/data sync
 
 - [Creator mode settings](screenshots/3.7.9/creator-mode-settings.png)
