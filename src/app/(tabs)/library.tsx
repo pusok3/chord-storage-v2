@@ -91,7 +91,6 @@ export default function LibraryScreen() {
         artist={item.artist}
         keyValue={item.originalKey}
         keyCaption="Original key"
-        onLineup={item.onLineup}
         creatorPatchNumber={item.creatorPatchNumber}
         creatorLocallyEdited={item.creatorLocallyEdited}
         onPress={() =>

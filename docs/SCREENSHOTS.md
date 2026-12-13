@@ -1,5 +1,11 @@
 # Screenshots
 
+## 3.8.9 focused chord preferences
+
+- [Bass mode](screenshots/3.8.9/bass-mode.png)
+- [Comparison swipe cue](screenshots/3.8.9/comparison-swipe.png)
+- [Creator tags without lineup dot](screenshots/3.8.9/library-creator-tags.png)
+
 ## 3.8.7 creator patches/tags
 
 - [Creator patch list](screenshots/3.8.7/creator-patch-list.png)

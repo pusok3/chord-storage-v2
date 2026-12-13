@@ -9,7 +9,6 @@ export type SongCardProps = {
   artist: string;
   keyValue: string;
   keyCaption: string;
-  onLineup?: boolean;
   creatorPatchNumber?: number | null;
   creatorLocallyEdited?: boolean;
   missingAssignment?: boolean;
@@ -23,7 +22,6 @@ export function SongCard({
   artist,
   keyValue,
   keyCaption,
-  onLineup = false,
   creatorPatchNumber = null,
   creatorLocallyEdited = false,
   missingAssignment = false,
@@ -35,7 +33,7 @@ export function SongCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${onLineup ? ', on a lineup' : ''}${creatorPatchNumber ? `, creator patch ${creatorPatchNumber}${creatorLocallyEdited ? ', edited locally' : ''}` : ''}`}
+      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${creatorPatchNumber ? `, creator patch ${creatorPatchNumber}${creatorLocallyEdited ? ', edited locally' : ''}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -83,16 +81,6 @@ export function SongCard({
           ) : null}
         </View>
         <View style={styles.rightMeta}>
-          {onLineup ? (
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={[
-                styles.lineupDot,
-                { backgroundColor: colors.secondary },
-              ]}
-            />
-          ) : null}
           {creatorPatchNumber ? (
             <View style={styles.creatorMark}>
               {creatorLocallyEdited ? (
@@ -142,12 +130,6 @@ const styles = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 999,
-  },
-  lineupDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 999,
-    marginBottom: 4,
   },
   rightMeta: {
     flexDirection: 'row',

@@ -41,8 +41,7 @@ title/artist.
 ## Tags
 
 Songs received through creator patches get a small teal verified check in the lower-right of the
-Library card. If a song is also on an upcoming lineup, the lineup dot sits to its left and the
-check remains the rightmost mark.
+Library card. The lineup membership dot has been removed.
 
 If the normal user later edits the song or its keys, the check remains and a tiny amber dot appears
 beside it; the song detail says “Creator patch #N · edited locally.” The next creator patch for that

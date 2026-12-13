@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/immutability */
 import {
   memo,
   useCallback,
@@ -14,6 +15,15 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChordChart } from '@/components/ChordChart';
@@ -35,6 +45,8 @@ export function TranspositionComparison({
   currentKey,
   topSections,
   sourceSections,
+  bassMode,
+  hideBassNotes,
   onClose,
 }: {
   title: string;
@@ -42,6 +54,8 @@ export function TranspositionComparison({
   currentKey: string;
   topSections: ComparisonSection[];
   sourceSections: ComparisonSection[];
+  bassMode: boolean;
+  hideBassNotes: boolean;
   onClose: () => void;
 }) {
   const { colors, typography } = useTheme();
@@ -51,6 +65,9 @@ export function TranspositionComparison({
   const bottomScrollRef = useRef<ScrollViewInstance>(null);
   const lastTop = useRef(0);
   const lastBottom = useRef(0);
+  const dragX = useSharedValue(0);
+  const contentShift = useSharedValue(0);
+  const contentOpacity = useSharedValue(1);
 
   const targetKey = useMemo(
     () => transposeNote(currentKey, semitones) ?? currentKey,
@@ -82,23 +99,47 @@ export function TranspositionComparison({
     }
   }, []);
 
-  const swipe = useCallback((direction: -1 | 1) => {
-    setSemitones((value) => value + direction);
-  }, []);
+  const swipe = useCallback(
+    (direction: 1 | -1) => {
+      setSemitones((value) => value + direction);
+      contentShift.value = direction * 16;
+      contentOpacity.value = 0.72;
+      contentShift.value = withSpring(0, { damping: 18, stiffness: 220 });
+      contentOpacity.value = withTiming(1, { duration: 180 });
+    },
+    [contentOpacity, contentShift],
+  );
 
   const swipeGesture = useMemo(
     () =>
       Gesture.Pan()
-        .activeOffsetX([-18, 18])
+        .activeOffsetX([-16, 16])
         .failOffsetY([-14, 14])
         .maxPointers(1)
-        .runOnJS(true)
+        .onUpdate((event) => {
+          dragX.value = Math.max(-22, Math.min(22, event.translationX * 0.18));
+        })
         .onEnd((event) => {
-          if (event.translationX <= -48) swipe(-1);
-          else if (event.translationX >= 48) swipe(1);
+          dragX.value = withSpring(0, { damping: 18, stiffness: 240 });
+          // Swapped from the previous direction: left raises, right lowers.
+          if (event.translationX <= -48) runOnJS(swipe)(1);
+          else if (event.translationX >= 48) runOnJS(swipe)(-1);
         }),
-    [swipe],
+    [dragX, swipe],
   );
+
+  const bottomAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: dragX.value + contentShift.value }],
+    opacity: contentOpacity.value,
+  }));
+
+  const plusOneStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(dragX.value, [-22, 0], [1, 0], Extrapolation.CLAMP),
+  }));
+
+  const minusOneStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(dragX.value, [0, 22], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const exitGesture = useMemo(
     () =>
@@ -138,6 +179,8 @@ export function TranspositionComparison({
               sections={topSections}
               scrollRef={topScrollRef}
               onScrollY={syncFromTop}
+              bassMode={bassMode}
+              hideBassNotes={hideBassNotes}
             />
           </View>
           <View
@@ -146,9 +189,9 @@ export function TranspositionComparison({
               backgroundColor: colors.border,
             }}
           />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, overflow: 'hidden' }}>
             <GestureDetector gesture={swipeGesture}>
-              <View style={{ flex: 1 }}>
+              <Animated.View style={[{ flex: 1 }, bottomAnimStyle]}>
                 <ComparisonPane
                   title={title}
                   label="Transposed"
@@ -157,9 +200,33 @@ export function TranspositionComparison({
                   sections={bottomSections}
                   scrollRef={bottomScrollRef}
                   onScrollY={syncFromBottom}
+                  bassMode={bassMode}
+                  hideBassNotes={hideBassNotes}
                 />
-              </View>
+              </Animated.View>
             </GestureDetector>
+            <View pointerEvents="none" style={styles.swipeBadgeLayer}>
+              <Animated.View
+                style={[
+                  styles.swipeBadge,
+                  { backgroundColor: colors.accentSoft },
+                  plusOneStyle,
+                ]}>
+                <Text style={[typography.caption, { color: colors.accent }]}>
+                  ← +1 semitone
+                </Text>
+              </Animated.View>
+              <Animated.View
+                style={[
+                  styles.swipeBadge,
+                  { backgroundColor: colors.surfaceMuted },
+                  minusOneStyle,
+                ]}>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>
+                  −1 semitone →
+                </Text>
+              </Animated.View>
+            </View>
           </View>
         </View>
       </GestureDetector>
@@ -188,6 +255,8 @@ const ComparisonPane = memo(function ComparisonPane({
   sections,
   scrollRef,
   onScrollY,
+  bassMode,
+  hideBassNotes,
 }: {
   title: string;
   label: string;
@@ -196,6 +265,8 @@ const ComparisonPane = memo(function ComparisonPane({
   sections: ComparisonSection[];
   scrollRef: ScrollRef;
   onScrollY: (y: number) => void;
+  bassMode: boolean;
+  hideBassNotes: boolean;
 }) {
   const { colors, spacing, typography } = useTheme();
   return (
@@ -284,6 +355,8 @@ const ComparisonPane = memo(function ComparisonPane({
                 chartKey={chartKey}
                 fontSize={18}
                 separator=" - "
+                bassMode={bassMode}
+                hideBassNotes={hideBassNotes}
               />
             </View>
           ))
@@ -291,4 +364,25 @@ const ComparisonPane = memo(function ComparisonPane({
       </ScrollView>
     </View>
   );
+});
+
+const styles = StyleSheet.create({
+  swipeBadgeLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 42,
+  },
+  swipeBadge: {
+    position: 'absolute',
+    top: 42,
+    alignSelf: 'center',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
 });

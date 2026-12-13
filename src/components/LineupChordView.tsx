@@ -28,6 +28,7 @@ import {
   type ComparisonSection,
 } from '@/components/TranspositionComparison';
 import type { Lineup, LineupSong } from '@/db/lineups';
+import { getChordDisplayPreferences } from '@/db/chordPreferences';
 import { transposeChordText } from '@/domain/music/chords';
 import { transposeNote } from '@/domain/music/notes';
 import { normalizeTimeSignature } from '@/domain/song/timeSignature';
@@ -85,9 +86,23 @@ export function LineupChordView({
   const [autoScrollMode, setAutoScrollMode] = useState<AutoScrollMode>('off');
   const [transposeOpen, setTransposeOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [bassMode, setBassMode] = useState(false);
+  const [hideBassNotes, setHideBassNotes] = useState(false);
   const [transposeDraft, setTransposeDraft] = useState(
     song.transposeValue ?? 0,
   );
+
+  useEffect(() => {
+    let active = true;
+    getChordDisplayPreferences().then((prefs) => {
+      if (!active) return;
+      setBassMode(prefs.bassMode);
+      setHideBassNotes(prefs.hideBassNotes);
+    }).catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // The saved singer/original key is never changed by transpose. Only the
   // chart shown here uses the temporary transposed key.
@@ -558,6 +573,8 @@ export function LineupChordView({
                       chartKey={chordKey}
                       fontSize={21}
                       separator=" - "
+                      bassMode={bassMode}
+                      hideBassNotes={hideBassNotes}
                     />
                   </View>
                 ))
@@ -737,6 +754,8 @@ export function LineupChordView({
             currentKey={chordKey}
             topSections={sections}
             sourceSections={sourceSections}
+            bassMode={bassMode}
+            hideBassNotes={hideBassNotes}
             onClose={() => setComparisonOpen(false)}
           />
         ) : null}

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { CreatorModeSheet } from '@/components/CreatorModeSheet';
 import { ResetDataSheet } from '@/components/ResetDataSheet';
@@ -11,6 +11,10 @@ import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { countSongs } from '@/db/songs';
 import { countSingers } from '@/db/singers';
 import { getCreatorModeEnabled, setCreatorModeEnabled } from '@/db/dataSync';
+import {
+  getChordDisplayPreferences,
+  setChordDisplayPreferences,
+} from '@/db/chordPreferences';
 import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ThemeMode } from '@/theme/tokens';
@@ -40,6 +44,8 @@ export default function SettingsScreen() {
   const [creatorSheetOpen, setCreatorSheetOpen] = useState(false);
   const [disableCreatorOpen, setDisableCreatorOpen] = useState(false);
   const [singerCount, setSingerCount] = useState<number | null>(null);
+  const [bassMode, setBassMode] = useState(false);
+  const [hideBassNotes, setHideBassNotes] = useState(false);
 
   useHardwareBack(() => {
     router.navigate('/');
@@ -49,12 +55,19 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      Promise.all([countSongs(), countSingers(), getCreatorModeEnabled()])
-        .then(([songs, singers, creator]) => {
+      Promise.all([
+        countSongs(),
+        countSingers(),
+        getCreatorModeEnabled(),
+        getChordDisplayPreferences(),
+      ])
+        .then(([songs, singers, creator, chordPrefs]) => {
           if (!active) return;
           setSongCount(songs);
           setSingerCount(singers);
           setCreatorEnabled(creator);
+          setBassMode(chordPrefs.bassMode);
+          setHideBassNotes(chordPrefs.hideBassNotes);
         })
         .catch(() => undefined);
       return () => {
@@ -62,6 +75,28 @@ export default function SettingsScreen() {
       };
     }, []),
   );
+
+  const changeBassMode = async (value: boolean) => {
+    const next = { bassMode: value, hideBassNotes: value ? false : hideBassNotes };
+    setBassMode(next.bassMode);
+    setHideBassNotes(next.hideBassNotes);
+    try {
+      await setChordDisplayPreferences(next);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error');
+    }
+  };
+
+  const changeHideBassNotes = async (value: boolean) => {
+    const next = { bassMode: value ? false : bassMode, hideBassNotes: value };
+    setBassMode(next.bassMode);
+    setHideBassNotes(next.hideBassNotes);
+    try {
+      await setChordDisplayPreferences(next);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error');
+    }
+  };
 
   return (
     <Screen>
@@ -115,6 +150,28 @@ export default function SettingsScreen() {
             subtitle={`${THEME_LABEL[themeMode]} · follows your preference`}
             onPress={() => router.push('/appearance')}
           />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Focused Chord View</SectionLabel>
+          <SettingsSwitchRow
+            icon="musical-notes-outline"
+            title="Bass mode"
+            subtitle="Highlight only the bass note in over chords"
+            value={bassMode}
+            onValueChange={changeBassMode}
+          />
+          <SettingsSwitchRow
+            icon="eye-off-outline"
+            title="Hide bass notes"
+            subtitle="Hide the note after the slash in over chords"
+            value={hideBassNotes}
+            onValueChange={changeHideBassNotes}
+          />
+          <Text style={[typography.small, { color: colors.textSubtle, paddingHorizontal: 4 }]}>
+            Applies only when a song is opened from a lineup date. The two options are mutually
+            exclusive.
+          </Text>
         </View>
 
         <View style={{ gap: spacing.sm }}>
@@ -249,6 +306,55 @@ export default function SettingsScreen() {
         }}
       />
     </Screen>
+  );
+}
+
+function SettingsSwitchRow({
+  icon,
+  title,
+  subtitle,
+  value,
+  onValueChange,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  const { colors, spacing, typography, radii } = useTheme();
+  return (
+    <View
+      style={[
+        styles.row,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderRadius: radii.md,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.md,
+          gap: spacing.md,
+        },
+      ]}>
+      <View
+        style={[
+          styles.rowIcon,
+          { backgroundColor: colors.surfaceMuted, borderRadius: radii.sm },
+        ]}>
+        <Ionicons name={icon} size={19} color={colors.accent} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{title}</Text>
+        <Text style={[typography.small, { color: colors.textMuted }]}>{subtitle}</Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: colors.surfaceStrong, true: colors.accentSoft }}
+        thumbColor={value ? colors.accent : colors.surface}
+        ios_backgroundColor={colors.surfaceStrong}
+      />
+    </View>
   );
 }
 
