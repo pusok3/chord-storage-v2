@@ -147,6 +147,41 @@ export async function readDriveTextFile(
   return response.text();
 }
 
+export async function findDriveFile(
+  folderUrl: string,
+  fileName: string,
+): Promise<{ file: DriveFile; downloadUrl: string }> {
+  const files = await listDriveFiles(folderUrl, fileName);
+  if (files.length === 0) {
+    throw new UpdateServiceError(
+      'not_found',
+      `${fileName} was not found in the configured Google Drive folder.`,
+    );
+  }
+  if (files.length > 1) {
+    throw new UpdateServiceError(
+      'invalid_response',
+      `There is more than one ${fileName} in the update folder. Keep only one.`,
+    );
+  }
+  const file = files[0];
+  if (file.size == null || !Number.isFinite(file.size) || file.size <= 0) {
+    throw new UpdateServiceError(
+      'invalid_response',
+      'Google Drive did not report a valid file size.',
+    );
+  }
+  const params = new URLSearchParams({
+    alt: 'media',
+    supportsAllDrives: 'true',
+    key: apiKey(),
+  });
+  return {
+    file,
+    downloadUrl: `${DRIVE_API}/files/${encodeURIComponent(file.id)}?${params.toString()}`,
+  };
+}
+
 export async function findDriveApk(
   folderUrl: string,
   fileName: string,

@@ -1,5 +1,11 @@
 # Screenshots
 
+## 3.7.9 creator mode/data sync
+
+- [Creator mode settings](screenshots/3.7.9/creator-mode-settings.png)
+- [Pull latest data up to date](screenshots/3.7.9/pull-data-up-to-date.png)
+- [App Updates without URL](screenshots/3.7.9/app-updates-no-link.png)
+
 ## 3.7.7 library dot placement
 
 - [Library dot at lower right](screenshots/3.7.7/library-dot-lower-right.png)

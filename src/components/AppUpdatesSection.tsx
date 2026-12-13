@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Clipboard from 'expo-clipboard';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,21 +9,16 @@ import {
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import { useToast } from '@/components/ToastProvider';
-
 import {
   checkForUpdate,
   downloadAndInstallUpdate,
   getInstalledVersion,
-  getSavedUpdateFolderUrl,
   openInstallPermissionSettings,
-  saveUpdateFolderUrl,
   type InstallProgress,
   type UpdateCheckResult,
 } from '@/lib/apkUpdater';
 import { isDriveApiConfigured, UpdateServiceError } from '@/lib/googleDriveUpdates';
-import { DEFAULT_UPDATE_FOLDER_URL } from '@/domain/updates/updateManifest';
-import { InlineNotice, PrimaryButton, SecondaryButton, TextField } from '@/components/ui';
+import { InlineNotice, PrimaryButton } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type StatusKind =
@@ -45,14 +39,10 @@ function messageFor(error: unknown): string {
 
 export function AppUpdatesSection() {
   const { colors, spacing, typography, radii } = useTheme();
-  const { showToast } = useToast();
   const [installed, setInstalled] = useState(() => getInstalledVersion());
-  const [savedFolder, setSavedFolder] = useState(DEFAULT_UPDATE_FOLDER_URL);
-  const [folderInput, setFolderInput] = useState('');
   const [status, setStatus] = useState<StatusKind>('idle');
   const [error, setError] = useState<string | null>(null);
   const [update, setUpdate] = useState<UpdateCheckResult | null>(null);
-  const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -61,48 +51,12 @@ export function AppUpdatesSection() {
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      Promise.all([getSavedUpdateFolderUrl(), Promise.resolve(getInstalledVersion())])
-        .then(([folder, version]) => {
-          if (!active) return;
-          setSavedFolder(folder);
-          setInstalled(version);
-          setFolderInput(folder);
-        })
-        .catch(() => undefined);
-      return () => {
-        active = false;
-      };
+      setInstalled(getInstalledVersion());
     }, []),
   );
 
-  const hasUnsavedChanges = folderInput.trim() !== savedFolder;
-
-  const copyFolderUrl = async () => {
-    if (saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      const normalized = await saveUpdateFolderUrl(folderInput);
-      setSavedFolder(normalized);
-      setFolderInput(normalized);
-      await Clipboard.setStringAsync(normalized);
-      setUpdate(null);
-      setStatus('idle');
-      showToast('Google Drive update URL copied.');
-    } catch (saveError) {
-      setError(messageFor(saveError));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const check = async () => {
     if (checkInFlight.current || installing) return;
-    if (hasUnsavedChanges) {
-      setError('Copy the folder URL before checking for updates.');
-      return;
-    }
     checkInFlight.current = true;
     setChecking(true);
     setError(null);
@@ -230,50 +184,13 @@ export function AppUpdatesSection() {
           </View>
         </View>
 
-        <TextField
-          label="Google Drive update folder URL"
-          value={folderInput}
-          onChangeText={(value) => {
-            setFolderInput(value);
-            setError(null);
-            setUpdate(null);
-            setStatus('idle');
-          }}
-          placeholder={DEFAULT_UPDATE_FOLDER_URL}
-          autoCapitalize="none"
-          autoCorrect={false}
-          spellCheck={false}
-          keyboardType="url"
-          numberOfLines={1}
-          editable={!checking && !installing}
+        <PrimaryButton
+          label="Check for Updates"
+          icon="refresh-outline"
+          onPress={check}
+          loading={checking}
+          disabled={installing}
         />
-
-        <View style={[styles.actions, { gap: spacing.sm }]}>
-          <View style={{ flex: 1 }}>
-            <SecondaryButton
-              label="Copy URL"
-              icon="copy-outline"
-              onPress={copyFolderUrl}
-              loading={saving}
-              disabled={checking || installing}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton
-              label="Check for Updates"
-              icon="refresh-outline"
-              onPress={check}
-              loading={checking}
-              disabled={installing || saving}
-            />
-          </View>
-        </View>
-
-        {hasUnsavedChanges ? (
-          <Text style={[typography.small, { color: colors.warning }]}>
-            Unsaved folder change. Copy it before checking again.
-          </Text>
-        ) : null}
 
         {!isDriveApiConfigured() && !error ? (
           <InlineNotice tone="warning" icon="key-outline">

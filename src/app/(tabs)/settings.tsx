@@ -3,11 +3,14 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CreatorModeSheet } from '@/components/CreatorModeSheet';
 import { ResetDataSheet } from '@/components/ResetDataSheet';
-import { Screen, SectionLabel } from '@/components/ui';
+import { ConfirmDialog, Screen, SectionLabel } from '@/components/ui';
+import { useToast } from '@/components/ToastProvider';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { countSongs } from '@/db/songs';
 import { countSingers } from '@/db/singers';
+import { getCreatorModeEnabled, setCreatorModeEnabled } from '@/db/dataSync';
 import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ThemeMode } from '@/theme/tokens';
@@ -30,8 +33,12 @@ const THEME_LABEL: Record<ThemeMode, string> = {
 export default function SettingsScreen() {
   const { colors, spacing, typography, radii } = useTheme();
   const { themeMode, reloadSession, refreshRoster } = useApp();
+  const { showToast } = useToast();
   const [songCount, setSongCount] = useState<number | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [creatorEnabled, setCreatorEnabled] = useState(false);
+  const [creatorSheetOpen, setCreatorSheetOpen] = useState(false);
+  const [disableCreatorOpen, setDisableCreatorOpen] = useState(false);
   const [singerCount, setSingerCount] = useState<number | null>(null);
 
   useHardwareBack(() => {
@@ -42,11 +49,12 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      Promise.all([countSongs(), countSingers()])
-        .then(([songs, singers]) => {
+      Promise.all([countSongs(), countSingers(), getCreatorModeEnabled()])
+        .then(([songs, singers, creator]) => {
           if (!active) return;
           setSongCount(songs);
           setSingerCount(singers);
+          setCreatorEnabled(creator);
         })
         .catch(() => undefined);
       return () => {
@@ -151,6 +159,29 @@ export default function SettingsScreen() {
         ) : null}
 
         <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Creator & Data</SectionLabel>
+          <SettingsRow
+            icon={creatorEnabled ? 'shield-checkmark-outline' : 'lock-closed-outline'}
+            title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
+            subtitle={
+              creatorEnabled
+                ? 'Song saves upload a fresh creator backup'
+                : 'Unlock creator backup uploads with a keyword'
+            }
+            onPress={() => {
+              if (creatorEnabled) setDisableCreatorOpen(true);
+              else setCreatorSheetOpen(true);
+            }}
+          />
+          <SettingsRow
+            icon="cloud-download-outline"
+            title="Pull Latest Data"
+            subtitle="Sync the newest creator backup"
+            onPress={() => router.push('/pull-data' as Href)}
+          />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
           <SectionLabel>Reference</SectionLabel>
           <SettingsRow
             icon="book-outline"
@@ -174,11 +205,39 @@ export default function SettingsScreen() {
             ]}>
             <Text style={[typography.bodyStrong, { color: colors.text }]}>Chord Storage V2</Text>
             <Text style={[typography.small, { color: colors.textMuted }]}>
-              Chord library and singer-key manager for the WISDOM Villa Esmeralda worship team.
+              Chord library and singer-key manager for the{' '}
+              <Text style={{ fontStyle: 'italic' }}>
+                WISDOM Villa Esmeralda worship team
+              </Text>
+              .
             </Text>
           </View>
         </View>
       </ScrollView>
+
+      <CreatorModeSheet
+        visible={creatorSheetOpen}
+        onClose={() => setCreatorSheetOpen(false)}
+        onEnabled={() => {
+          setCreatorEnabled(true);
+          showToast('Creator mode enabled. Song saves will upload backups.');
+        }}
+      />
+
+      <ConfirmDialog
+        visible={disableCreatorOpen}
+        title="Disable Creator Mode?"
+        message="Songs will keep saving locally, but they will no longer upload creator backups to Google Drive."
+        confirmLabel="Disable"
+        destructive
+        onConfirm={async () => {
+          await setCreatorModeEnabled(false);
+          setCreatorEnabled(false);
+          setDisableCreatorOpen(false);
+          showToast('Creator mode disabled.');
+        }}
+        onCancel={() => setDisableCreatorOpen(false)}
+      />
 
       <ResetDataSheet
         visible={resetOpen}

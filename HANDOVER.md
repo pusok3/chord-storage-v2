@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.7.7 handover
+# Chord Storage V2 — 3.7.9 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.7.7** (versionCode **30**)
-- **APK:** `dist/chord-storage-3.7.7-arm64.apk`
-- **SHA-256:** `ef073575b3a196ad17835ed4c14b8faeebd581610a14c94dc41daa94c8090cd2`
+- **Version:** **3.7.9** (versionCode **32**)
+- **APK:** `dist/chord-storage-3.7.9-arm64.apk`
+- **SHA-256:** `f2b2da1735bb19cdb1ef6696d0b35bd83179e200be2e812aa2009d52472c11aa`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.7.7-arm64.apk
+adb install -r dist/chord-storage-3.7.9-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -88,6 +88,20 @@ read-back verification → single-file check.**
   scroll position resets invisibly.
 - Music Theory scrolling remains fixed.
 - 70 tests, TypeScript, ESLint, schema and migration checks pass.
+
+## 3.7.8–3.7.9 creator mode and data sync
+
+- App Updates no longer exposes the Drive folder URL or Copy URL; the source comes from
+  `EXPO_PUBLIC_UPDATE_FOLDER_URL`.
+- About italicizes the WISDOM Villa Esmeralda worship team phrase.
+- Added **Enable Creator Mode**, keyword gate, and **Pull Latest Data**.
+- Creator saves upload a full `data-backup.zip` and revisioned `data-latest.json`; tested revisions
+  1 and 2 in the live folder.
+- Normal pull verifies `data-latest.json`, downloads the ZIP, checks its SHA-256, merges creator
+  data, and tags the pulled revision locally. Verified revision 2 pull and Up-to-Date state.
+- Creator OAuth credentials are embedded via `EXPO_PUBLIC_DATA_SYNC_*`; this is intentionally a
+  private/niche-app tradeoff. The keyword is a UI gate only.
+- 79 tests / 17 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
 
 ## 3.7.7 library dot placement
 
@@ -194,7 +208,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.7.7 · build 30**.
+- Settings App Updates UI inspected; installed version reads **3.7.9 · build 32**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -204,8 +218,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.7 (30)**
-  from the actual APK, size 34.77 MB, SHA-256 `ef07357…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.7.9 (32)**
+  from the actual APK, size 34.79 MB, SHA-256 `f2b2da1…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.

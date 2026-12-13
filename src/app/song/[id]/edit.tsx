@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { useCallback, useState } from 'react';
@@ -17,6 +18,7 @@ import type { SingerKeyChoice } from '@/db/songs';
 import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { goBackOrHome } from '@/lib/navigation';
+import { syncCreatorBackupAfterSave } from '@/lib/creatorDataSync';
 
 export default function EditSongScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,7 +69,20 @@ export default function EditSongScreen() {
   const save = async (values: SongFormValues, choices: SingerKeyChoice[]) => {
     const input: SongInput = { ...values, homeAddedAt: song?.homeAddedAt ?? null };
     await updateSong(songId, input, choices);
-    showToast('Song updated.');
+    try {
+      const synced = await syncCreatorBackupAfterSave(
+        Constants.expoConfig?.version ?? '3.7.8',
+        { id: songId, title: values.title },
+      );
+      showToast(synced ? `Song updated. Creator backup #${synced.revision} uploaded.` : 'Song updated.');
+    } catch (syncError) {
+      showToast(
+        `Song updated locally, but creator backup failed: ${
+          syncError instanceof Error ? syncError.message : String(syncError)
+        }`,
+        'error',
+      );
+    }
     goBackOrHome();
   };
 

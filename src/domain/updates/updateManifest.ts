@@ -1,5 +1,8 @@
-export const DEFAULT_UPDATE_FOLDER_URL =
+const FALLBACK_UPDATE_FOLDER_URL =
   'https://drive.google.com/drive/folders/1mF5QCPMw6D9D268604xhsR2fuC46P2-J?usp=sharing';
+
+export const DEFAULT_UPDATE_FOLDER_URL =
+  process.env.EXPO_PUBLIC_UPDATE_FOLDER_URL?.trim() || FALLBACK_UPDATE_FOLDER_URL;
 
 /** The original official folder; saved URLs for it are migrated to the new default. */
 export const LEGACY_UPDATE_FOLDER_URL =

@@ -5,15 +5,10 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Linking, Platform } from 'react-native';
 
-import { getSetting, setSetting } from '@/db/settings';
 import {
   compareVersions,
   DEFAULT_UPDATE_FOLDER_URL,
-  extractDriveFolderId,
-  LEGACY_UPDATE_FOLDER_ID,
-  normalizeUpdateFolderUrl,
   parseUpdateManifest,
-  UPDATE_FOLDER_SETTING_KEY,
   type InstalledVersion,
   type UpdateComparison,
   type UpdateManifest,
@@ -56,28 +51,9 @@ export function getInstalledVersion(): InstalledVersion {
 }
 
 export async function getSavedUpdateFolderUrl(): Promise<string> {
-  const saved = await getSetting(UPDATE_FOLDER_SETTING_KEY);
-  if (!saved) return DEFAULT_UPDATE_FOLDER_URL;
-  try {
-    const normalized = normalizeUpdateFolderUrl(saved);
-    // The official folder moved. Migrate only the previous official folder;
-    // preserve any custom folder a user intentionally saved.
-    if (extractDriveFolderId(normalized) === LEGACY_UPDATE_FOLDER_ID) {
-      await setSetting(UPDATE_FOLDER_SETTING_KEY, DEFAULT_UPDATE_FOLDER_URL);
-      return DEFAULT_UPDATE_FOLDER_URL;
-    }
-    return normalized;
-  } catch {
-    return DEFAULT_UPDATE_FOLDER_URL;
-  }
+  return DEFAULT_UPDATE_FOLDER_URL;
 }
 
-export async function saveUpdateFolderUrl(input: string): Promise<string> {
-  const normalized = normalizeUpdateFolderUrl(input);
-  extractDriveFolderId(normalized);
-  await setSetting(UPDATE_FOLDER_SETTING_KEY, normalized);
-  return normalized;
-}
 
 function invalidManifest(error: unknown): UpdateServiceError {
   return new UpdateServiceError(
