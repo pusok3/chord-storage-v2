@@ -220,7 +220,7 @@ export default function SettingsScreen() {
         onClose={() => setCreatorSheetOpen(false)}
         onEnabled={() => {
           setCreatorEnabled(true);
-          showToast('Creator mode enabled. Song saves will upload backups.');
+          showToast('Creator mode enabled. Song saves will upload creator patches.');
         }}
       />
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Chord Storage V2",
     "slug": "chord-storage",
-    "version": "3.8.7",
+    "version": "3.8.8",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "chordstorage",
@@ -20,7 +20,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 40,
+      "versionCode": 41,
       "permissions": [
         "CAMERA",
         "REQUEST_INSTALL_PACKAGES"

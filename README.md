@@ -5,8 +5,8 @@ for Android. Built with React Native, Expo, TypeScript, Expo Router, and Expo SQ
 
 ## Current release
 
-- Version **3.8.7** (Android versionCode 40)
-- Installable APK: `dist/chord-storage-3.8.7-arm64.apk`
+- Version **3.8.8** (Android versionCode 41)
+- Installable APK: `dist/chord-storage-3.8.8-arm64.apk`
 - Application ID: `com.pusok3.chordstorage`
 - New app icon, adaptive icon, splash, and favicon from the supplied asset set.
 

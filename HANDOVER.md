@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.8.7 handover
+# Chord Storage V2 — 3.8.8 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.8.7** (versionCode **40**)
-- **APK:** `dist/chord-storage-3.8.7-arm64.apk`
-- **SHA-256:** `469b0afecf8160a2b65f07b781638e97ebab720f91fd1f86dcb472ea58c1327f`
+- **Version:** **3.8.8** (versionCode **41**)
+- **APK:** `dist/chord-storage-3.8.8-arm64.apk`
+- **SHA-256:** `7970b714659cd474f46a166579f972ff4fc285032e8f90c91b49b1d618e83e5f`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.8.7-arm64.apk
+adb install -r dist/chord-storage-3.8.8-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -235,7 +235,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.8.7 · build 40**.
+- Settings App Updates UI inspected; installed version reads **3.8.8 · build 41**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -245,8 +245,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.8.7 (40)**
-  from the actual APK, size 34.89 MB, SHA-256 `469b0af…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.8.8 (41)**
+  from the actual APK, size 34.89 MB, SHA-256 `7970b71…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.
