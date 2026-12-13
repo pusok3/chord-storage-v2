@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
@@ -34,12 +35,14 @@ import {
   listSongSingerRows,
 } from '@/db/songs';
 import { listLineupSingerIdsForSong } from '@/db/lineups';
+import { getCreatorTag, type CreatorTag } from '@/db/creatorPatches';
 import type { Song, SingerKeyRow } from '@/db/types';
 import { SHARP_KEYS, type KeyName } from '@/domain/music/notes';
 import { transposeChordText } from '@/domain/music/chords';
 import { normalizeTimeSignature } from '@/domain/song/timeSignature';
 import { useTheme } from '@/theme/ThemeProvider';
 import { goBackOrHome } from '@/lib/navigation';
+import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
 
 const SECTION_DEFS = [
   { key: 'intro', label: 'Intro' },
@@ -69,6 +72,7 @@ export default function SongDetailScreen() {
   const [pendingClear, setPendingClear] = useState<SingerKeyRow | null>(null);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [displayKey, setDisplayKey] = useState<KeyName>('C');
+  const [creatorTag, setCreatorTag] = useState<CreatorTag | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,11 +83,13 @@ export default function SongDetailScreen() {
         setSong(null);
         return;
       }
-      const [rows, activeIds] = await Promise.all([
+      const [rows, activeIds, tag] = await Promise.all([
         listSongSingerRows(songId),
         listLineupSingerIdsForSong(songId),
+        getCreatorTag(songId),
       ]);
       setSong(loadedSong);
+      setCreatorTag(tag);
       setDisplayKey(loadedSong.originalKey);
       setActiveRows(rows.active);
       setArchivedRows(rows.archived);
@@ -144,7 +150,25 @@ export default function SongDetailScreen() {
     try {
       await assignSingerKey(song.id, singer.singerId, key);
       await load();
-      showToast(`Key assigned to ${singer.singerName}.`);
+      try {
+        const synced = await syncCreatorPatchAfterSave(
+          Constants.expoConfig?.version ?? '3.8.6',
+          song.id,
+          { title: song.title, artist: song.artist },
+        );
+        showToast(
+          synced
+            ? `Key assigned to ${singer.singerName}. Creator patch #${synced.patch} uploaded.`
+            : `Key assigned to ${singer.singerName}.`,
+        );
+      } catch (syncError) {
+        showToast(
+          `Key assigned, but creator patch upload failed: ${
+            syncError instanceof Error ? syncError.message : String(syncError)
+          }`,
+          'error',
+        );
+      }
     } catch (assignError) {
       showToast(assignError instanceof Error ? assignError.message : String(assignError), 'error');
     }
@@ -155,7 +179,25 @@ export default function SongDetailScreen() {
       await clearSingerKey(song.id, singer.singerId);
       setPendingClear(null);
       await load();
-      showToast(`Key cleared for ${singer.singerName}.`);
+      try {
+        const synced = await syncCreatorPatchAfterSave(
+          Constants.expoConfig?.version ?? '3.8.6',
+          song.id,
+          { title: song.title, artist: song.artist },
+        );
+        showToast(
+          synced
+            ? `Key cleared for ${singer.singerName}. Creator patch #${synced.patch} uploaded.`
+            : `Key cleared for ${singer.singerName}.`,
+        );
+      } catch (syncError) {
+        showToast(
+          `Key cleared, but creator patch upload failed: ${
+            syncError instanceof Error ? syncError.message : String(syncError)
+          }`,
+          'error',
+        );
+      }
     } catch (clearError) {
       showToast(clearError instanceof Error ? clearError.message : String(clearError), 'error');
     }
@@ -203,6 +245,15 @@ export default function SongDetailScreen() {
               <InfoStat label="Time" value={normalizeTimeSignature(song.timeSignature)} />
               <InfoStat label="Original key" value={song.originalKey} />
             </View>
+            {creatorTag ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <Ionicons name="checkmark-circle" size={15} color={colors.accent} />
+                <Text style={[typography.small, { color: colors.textMuted }]}>
+                  Creator patch #{creatorTag.patchNumber}
+                  {creatorTag.locallyEdited ? ' · edited locally' : ''}
+                </Text>
+              </View>
+            ) : null}
             <View
               style={{
                 height: StyleSheet.hairlineWidth,
@@ -529,6 +580,11 @@ const styles = StyleSheet.create({
   },
   infoCard: {
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  creatorLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   keyControls: {
     flexDirection: 'row',

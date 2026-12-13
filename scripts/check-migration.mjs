@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 
 const schema = await import('../src/db/schema.ts');
-if (schema.SCHEMA_VERSION !== 4) {
-  throw new Error(`Expected schema version 4, got ${schema.SCHEMA_VERSION}`);
+if (schema.SCHEMA_VERSION !== 5) {
+  throw new Error(`Expected schema version 5, got ${schema.SCHEMA_VERSION}`);
 }
 
 const allKeys = "'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'";
@@ -24,6 +24,8 @@ const db = new DatabaseSync(':memory:');
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec(v1Sql);
 db.exec('PRAGMA user_version = 1;');
+db.exec('ALTER TABLE songs ADD COLUMN is_home INTEGER NOT NULL DEFAULT 0 CHECK (is_home IN (0,1));');
+db.exec('ALTER TABLE songs ADD COLUMN home_added_at TEXT;');
 
 db.prepare("INSERT INTO singers(id, name, archived_at, created_at, updated_at) VALUES (1, 'Grace', NULL, '2026-01-01', '2026-01-01')").run();
 db.prepare("INSERT INTO singers(id, name, archived_at, created_at, updated_at) VALUES (2, 'Archived', '2026-02-01', '2026-01-01', '2026-02-01')").run();
@@ -36,9 +38,11 @@ db.exec(schema.MIGRATION_1_TO_2_SQL);
 db.exec(schema.MIGRATION_2_TO_3_SQL);
 db.exec(schema.MIGRATION_3_TO_4_SQL);
 db.exec('PRAGMA user_version = 4;');
+db.exec(schema.MIGRATION_4_TO_5_SQL);
+db.exec('PRAGMA user_version = 5;');
 
 const version = db.prepare('PRAGMA user_version').get().user_version;
-if (version !== 4) throw new Error('Migration did not set schema version 4');
+if (version !== 5) throw new Error('Migration did not set schema version 5');
 
 const columns = db.prepare('PRAGMA table_info(singers)').all();
 if (!columns.some((column) => column.name === 'photo_path')) {
@@ -88,13 +92,15 @@ if (
   throw new Error('Migrated column does not accept a relative picture path');
 }
 
-// Existing Home membership is preserved verbatim; no date is invented.
-const legacySong = db.prepare('SELECT is_home, home_added_at FROM songs WHERE id = 1').get();
-if (legacySong.is_home !== 1 || legacySong.home_added_at !== '2026-01-05') {
-  throw new Error('Existing Home membership changed during migration');
+// Schema v5 drops the unused legacy Home columns.
+const finalSongColumns = db.prepare('PRAGMA table_info(songs)').all();
+if (finalSongColumns.some((column) => column.name === 'is_home' || column.name === 'home_added_at')) {
+  throw new Error('Legacy Home columns still exist after migration');
 }
-if (db.prepare('SELECT COUNT(*) AS count FROM lineups').get().count !== 0) {
-  throw new Error('Migration invented a dated lineup from old Home membership');
+for (const table of ['creator_sync_tags', 'creator_song_map', 'creator_singer_map']) {
+  if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)) {
+    throw new Error(`Migration did not create ${table}`);
+  }
 }
 
 // A dated lineup can now be created against the migrated data.
@@ -112,9 +118,9 @@ if (db.prepare('SELECT COUNT(*) AS count FROM songs').get().count !== 1) {
 }
 
 console.log('MIGRATION CHECK PASSED');
-console.log('- v1 database upgrades through v2, v3, and v4 in place');
+console.log('- v1 database upgrades through v2, v3, v4, and v5 in place');
 console.log('- singers, archive state, assignments, and settings preserved');
 console.log('- photo_path nullable and accepts a relative path');
-console.log('- dated lineups can be created without inventing a date for old Home songs');
-console.log('- permanent songs and legacy Home membership remain intact');
-console.log('- transpose_value is added with a zero default');
+console.log('- dated lineups can be created safely');
+console.log('- permanent songs and creator-sync tables survive migration');
+console.log('- transpose_value is added and legacy Home columns are removed');

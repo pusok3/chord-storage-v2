@@ -10,6 +10,8 @@ export type SongCardProps = {
   keyValue: string;
   keyCaption: string;
   onLineup?: boolean;
+  creatorPatchNumber?: number | null;
+  creatorLocallyEdited?: boolean;
   missingAssignment?: boolean;
   missingName?: string | null;
   onPress: () => void;
@@ -22,6 +24,8 @@ export function SongCard({
   keyValue,
   keyCaption,
   onLineup = false,
+  creatorPatchNumber = null,
+  creatorLocallyEdited = false,
   missingAssignment = false,
   missingName = null,
   onPress,
@@ -31,7 +35,7 @@ export function SongCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${onLineup ? ', on a lineup' : ''}`}
+      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${onLineup ? ', on a lineup' : ''}${creatorPatchNumber ? `, creator patch ${creatorPatchNumber}${creatorLocallyEdited ? ', edited locally' : ''}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -78,16 +82,36 @@ export function SongCard({
             </View>
           ) : null}
         </View>
-        {onLineup ? (
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[
-              styles.lineupDot,
-              { backgroundColor: colors.secondary },
-            ]}
-          />
-        ) : null}
+        <View style={styles.rightMeta}>
+          {onLineup ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={[
+                styles.lineupDot,
+                { backgroundColor: colors.secondary },
+              ]}
+            />
+          ) : null}
+          {creatorPatchNumber ? (
+            <View style={styles.creatorMark}>
+              {creatorLocallyEdited ? (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[styles.editedDot, { backgroundColor: colors.warning }]}
+                />
+              ) : null}
+              <Ionicons
+                name="checkmark-circle"
+                size={16}
+                color={colors.accent}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            </View>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -124,5 +148,21 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 999,
     marginBottom: 4,
+  },
+  rightMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginBottom: 2,
+  },
+  creatorMark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  editedDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 999,
   },
 });

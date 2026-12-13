@@ -1,22 +1,24 @@
-import * as FileSystem from 'expo-file-system/legacy';
-import { File } from 'expo-file-system';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useToast } from '@/components/ToastProvider';
 import { InlineNotice, PrimaryButton, Screen, ScreenHeader, SectionLabel } from '@/components/ui';
-import { mergeBackup, mergeBackupPackage } from '@/db/merge';
-import { getLastPulledDataRevision, setLastPulledDataRevision } from '@/db/dataSync';
-import { parseBackupBytes } from '@/domain/backup/backupPackage';
 import {
-  DATA_SYNC_FILE,
-  DATA_SYNC_FOLDER_URL,
-  parseDataSyncManifest,
-  type DataSyncManifest,
-} from '@/domain/dataSync';
+  applyCreatorPatch,
+  getAppliedCreatorPatch,
+  setAppliedCreatorPatch,
+} from '@/db/creatorPatches';
+import {
+  CREATOR_PATCH_FOLDER_URL,
+  CREATOR_PATCH_LATEST_FILE,
+  creatorPatchFileName,
+  parseCreatorPatch,
+  parseCreatorPatchLatest,
+  type CreatorPatch,
+} from '@/domain/creatorPatch';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
-import { findDriveFile, readDriveTextFile, UpdateServiceError } from '@/lib/googleDriveUpdates';
+import { readDriveTextFile, UpdateServiceError } from '@/lib/googleDriveUpdates';
 import { goBackOrHome } from '@/lib/navigation';
 import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -27,10 +29,12 @@ export default function PullDataScreen() {
   useHardwareBack(goBack);
   const { reloadSession } = useApp();
   const { showToast } = useToast();
-  const [remote, setRemote] = useState<DataSyncManifest | null>(null);
-  const [localRevision, setLocalRevision] = useState(0);
+  const [latestPatch, setLatestPatch] = useState(0);
+  const [appliedPatch, setAppliedPatch] = useState(0);
+  const [pending, setPending] = useState<CreatorPatch[]>([]);
   const [loading, setLoading] = useState(true);
   const [pulling, setPulling] = useState(false);
+  const [current, setCurrent] = useState(0);
   const [empty, setEmpty] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,17 +42,35 @@ export default function PullDataScreen() {
     setLoading(true);
     setError(null);
     try {
-      const [text, revision] = await Promise.all([
-        readDriveTextFile(DATA_SYNC_FOLDER_URL, DATA_SYNC_FILE),
-        getLastPulledDataRevision(),
+      const [latestText, localApplied] = await Promise.all([
+        readDriveTextFile(CREATOR_PATCH_FOLDER_URL, CREATOR_PATCH_LATEST_FILE),
+        getAppliedCreatorPatch(),
       ]);
-      setRemote(parseDataSyncManifest(JSON.parse(text)));
-      setLocalRevision(revision);
+      const latest = parseCreatorPatchLatest(JSON.parse(latestText));
+      setLatestPatch(latest.latestPatch);
+      setAppliedPatch(localApplied);
       setEmpty(false);
+      if (latest.latestPatch <= localApplied) {
+        setPending([]);
+        return;
+      }
+      const patches: CreatorPatch[] = [];
+      for (let number = localApplied + 1; number <= latest.latestPatch; number += 1) {
+        const text = await readDriveTextFile(
+          CREATOR_PATCH_FOLDER_URL,
+          creatorPatchFileName(number),
+        );
+        const patch = parseCreatorPatch(JSON.parse(text));
+        if (patch.patch !== number) throw new Error(`Creator patch #${number} is misnumbered.`);
+        patches.push(patch);
+      }
+      setPending(patches);
     } catch (loadError) {
       if (loadError instanceof UpdateServiceError && loadError.code === 'not_found') {
         setEmpty(true);
-        setRemote(null);
+        setLatestPatch(0);
+        setAppliedPatch(0);
+        setPending([]);
       } else {
         setError(loadError instanceof Error ? loadError.message : String(loadError));
       }
@@ -63,57 +85,51 @@ export default function PullDataScreen() {
     }, [load]),
   );
 
-  const canPull = remote != null && remote.revision > localRevision;
+  const canPull = pending.length > 0 && !pulling;
 
   const pull = async () => {
-    if (!remote || !canPull || pulling) return;
+    if (!canPull) return;
     setPulling(true);
     setError(null);
+    let applied = appliedPatch;
+    const singersAdded = new Set<string>();
     try {
-      const { downloadUrl } = await findDriveFile(DATA_SYNC_FOLDER_URL, remote.backupFileName);
-      const target = `${FileSystem.cacheDirectory}creator-data-${Date.now()}.zip`;
-      const result = await FileSystem.downloadAsync(downloadUrl, target);
-      if (result.status < 200 || result.status >= 300) {
-        throw new Error(`Creator backup download failed (HTTP ${result.status}).`);
+      for (let index = 0; index < pending.length; index += 1) {
+        const patch = pending[index];
+        setCurrent(index + 1);
+        // Yield once so the progress line paints before the next transaction.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const result = await applyCreatorPatch(patch);
+        for (const name of result.singersAdded) singersAdded.add(name);
+        await setAppliedCreatorPatch(patch.patch);
+        applied = patch.patch;
+        setAppliedPatch(patch.patch);
       }
-      const file = new File(result.uri);
-      const digest = (await file.digest('SHA-256')).toLowerCase();
-      if (digest !== remote.sha256.toLowerCase()) {
-        throw new Error('The creator backup checksum does not match data-latest.json.');
-      }
-      const parsed = await parseBackupBytes(await file.bytes());
-      const options = { replaceSongs: true, replaceSingers: true };
-      const mergeResult =
-        parsed.kind === 'zip' && parsed.package
-          ? await mergeBackupPackage(parsed.package, options)
-          : await mergeBackup(parsed.document, options);
-      await setLastPulledDataRevision(remote.revision);
-      setLocalRevision(remote.revision);
       await reloadSession();
       Alert.alert(
-        'Latest data pulled',
-        `Creator backup #${remote.revision} was applied. ${mergeResult.addedSongs} songs added, ${mergeResult.updatedSongs} updated; ${mergeResult.addedSingers} singers added, ${mergeResult.updatedSingers} updated.`,
+        'Creator patches applied',
+        `${pending.length} creator patch${pending.length === 1 ? '' : 'es'} applied through #${applied}.${
+          singersAdded.size > 0
+            ? ` ${singersAdded.size} singer${singersAdded.size === 1 ? '' : 's'} added to the roster.`
+            : ''
+        }`,
       );
+      await load();
     } catch (pullError) {
       const message = pullError instanceof Error ? pullError.message : String(pullError);
-      setError(message);
+      setError(`Stopped at creator patch #${applied + 1}. ${message}`);
       showToast(message, 'error');
     } finally {
       setPulling(false);
+      setCurrent(0);
     }
   };
-
-  const dateLabel = useMemo(() => {
-    if (!remote) return '';
-    const date = new Date(remote.updatedAt);
-    return Number.isNaN(date.getTime()) ? remote.updatedAt : date.toLocaleString();
-  }, [remote]);
 
   return (
     <Screen>
       <ScreenHeader
-        title="Pull Latest Data"
-        subtitle="Sync creator backups"
+        title="Creator Patches"
+        subtitle="Pull latest creator song updates"
         onBack={goBack}
       />
       <ScrollView
@@ -123,8 +139,8 @@ export default function PullDataScreen() {
           gap: spacing.lg,
         }}>
         <InlineNotice icon="information-circle-outline">
-          Only a newer creator backup can be pulled. Matching songs and singers will be updated
-          from the creator copy; other local songs, lineups, and settings are kept.
+          These patches only add or update the listed songs and their singer keys. Other songs,
+          lineups, and settings stay untouched. Pulling is automatic and sequential.
         </InlineNotice>
 
         {loading ? (
@@ -133,42 +149,74 @@ export default function PullDataScreen() {
           </View>
         ) : empty ? (
           <InlineNotice icon="cloud-offline-outline">
-            The creator has not uploaded any data backup yet.
+            The creator has not published any creator patches yet.
           </InlineNotice>
-        ) : remote ? (
-          <View
-            style={[
-              styles.card,
-              {
+        ) : pending.length === 0 ? (
+          <InlineNotice icon="checkmark-circle-outline">
+            You are up to date. Creator patch #{appliedPatch} is the latest applied patch.
+          </InlineNotice>
+        ) : (
+          <>
+            <View
+              style={{
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
                 borderRadius: radii.lg,
+                borderWidth: 1,
                 padding: spacing.lg,
-                gap: spacing.md,
-              },
-            ]}>
-            <SectionLabel>Creator backup</SectionLabel>
-            <View style={{ gap: 4 }}>
+                gap: spacing.sm,
+              }}>
+              <SectionLabel>Pending creator updates</SectionLabel>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                Revision #{remote.revision}
+                {pending.length} creator patch{pending.length === 1 ? '' : 'es'} ready
               </Text>
               <Text style={[typography.small, { color: colors.textMuted }]}>
-                {dateLabel}
-                {remote.songTitle ? ` · after editing “${remote.songTitle}”` : ''}
-              </Text>
-              <Text style={[typography.small, { color: colors.textMuted }]}>
-                On this device: revision #{localRevision}
+                From creator patch #{appliedPatch + 1} through #{latestPatch}.
               </Text>
             </View>
+
+            <View style={{ gap: spacing.sm }}>
+              {pending.map((patch) => (
+                <View
+                  key={patch.patch}
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    borderRadius: radii.md,
+                    borderWidth: StyleSheet.hairlineWidth,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm,
+                    gap: 2,
+                  }}>
+                  <Text style={[typography.caption, { color: colors.accent }]}>
+                    Creator patch #{patch.patch}
+                  </Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                    {patch.song.title}
+                  </Text>
+                  <Text style={[typography.small, { color: colors.textMuted }]}>
+                    {patch.song.artist || 'Unknown artist'}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            {pulling ? (
+              <InlineNotice icon="sync-outline">
+                Applying creator patch #{pending[current - 1]?.patch ?? appliedPatch + 1} ·{' '}
+                {current} of {pending.length}
+              </InlineNotice>
+            ) : null}
+
             <PrimaryButton
-              label={canPull ? 'Pull Latest Data' : 'Up to Date'}
-              icon={canPull ? 'cloud-download-outline' : 'checkmark-circle-outline'}
+              label={`Confirm and Pull ${pending.length} Patch${pending.length === 1 ? '' : 'es'}`}
+              icon="cloud-download-outline"
               onPress={pull}
               loading={pulling}
               disabled={!canPull}
             />
-          </View>
-        ) : null}
+          </>
+        )}
 
         {error ? (
           <InlineNotice tone="danger" icon="alert-circle-outline">
@@ -181,9 +229,3 @@ export default function PullDataScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-  },
-});

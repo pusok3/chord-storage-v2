@@ -45,8 +45,6 @@ type SongRow = {
   instrumental: string;
   bridge: string;
   outro: string;
-  is_home: number;
-  home_added_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -142,8 +140,6 @@ export async function createFullBackup(appVersion: string): Promise<BackupDocume
         instrumental: row.instrumental,
         bridge: row.bridge,
         outro: row.outro,
-        isHome: row.is_home === 1,
-        homeAddedAt: row.home_added_at,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       }),
@@ -433,7 +429,7 @@ export async function restoreSelectedBackup(document: BackupDocument): Promise<{
           `UPDATE songs SET
             title = ?, artist = ?, bpm = ?, time_signature = ?, original_key = ?,
             transpose_value = ?, intro = ?, verse = ?, pre_chorus = ?, chorus = ?,
-            instrumental = ?, bridge = ?, outro = ?, is_home = ?, home_added_at = ?,
+            instrumental = ?, bridge = ?, outro = ?,
             created_at = ?, updated_at = ?
            WHERE id = ?`,
           song.title,
@@ -449,8 +445,6 @@ export async function restoreSelectedBackup(document: BackupDocument): Promise<{
           song.instrumental,
           song.bridge,
           song.outro,
-          song.isHome ? 1 : 0,
-          song.homeAddedAt,
           song.createdAt,
           song.updatedAt,
           song.id,
@@ -462,8 +456,8 @@ export async function restoreSelectedBackup(document: BackupDocument): Promise<{
           `INSERT INTO songs(
             id, title, artist, bpm, time_signature, original_key, transpose_value,
             intro, verse, pre_chorus, chorus, instrumental, bridge, outro,
-            is_home, home_added_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           song.id,
           song.title,
           song.artist,
@@ -478,8 +472,6 @@ export async function restoreSelectedBackup(document: BackupDocument): Promise<{
           song.instrumental,
           song.bridge,
           song.outro,
-          song.isHome ? 1 : 0,
-          song.homeAddedAt,
           song.createdAt,
           song.updatedAt,
         );
@@ -659,8 +651,8 @@ export async function restoreFullBackup(document: BackupDocument): Promise<void>
         `INSERT INTO songs(
           id, title, artist, bpm, time_signature, original_key, transpose_value,
           intro, verse, pre_chorus, chorus, instrumental, bridge, outro,
-          is_home, home_added_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         song.id,
         song.title,
         song.artist,
@@ -675,8 +667,6 @@ export async function restoreFullBackup(document: BackupDocument): Promise<void>
         song.instrumental,
         song.bridge,
         song.outro,
-        song.isHome ? 1 : 0,
-        song.homeAddedAt,
         song.createdAt,
         song.updatedAt,
       );

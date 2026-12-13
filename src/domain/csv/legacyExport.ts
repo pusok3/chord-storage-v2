@@ -33,7 +33,6 @@ export function buildLibraryLegacyExport(
   let fallbackCount = 0;
 
   const ordered = [...songs].sort((a, b) => {
-    if (a.isHome !== b.isHome) return a.isHome ? -1 : 1;
     return a.createdAt.localeCompare(b.createdAt);
   });
 
@@ -61,7 +60,7 @@ export function buildLibraryLegacyExport(
       sections,
       originalKey: song.originalKey,
       exportKey,
-      isHome: song.isHome,
+      isHome: false,
       createdAt: song.createdAt,
       numericSections,
     };

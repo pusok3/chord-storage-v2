@@ -13,7 +13,7 @@ update of the old package.
 
 ## Install and import
 
-1. Install `chord-storage-3.8.5-arm64.apk`. Android will install it **alongside** the old app.
+1. Install `chord-storage-3.8.7-arm64.apk`. Android will install it **alongside** the old app.
 2. Open the new app → **Settings → Import data → Choose import data**.
 3. Select the ZIP from step 3.
 4. Tap **Import data**, then confirm **Import data**. With a fresh package, nothing matches, so all songs and singers are added. If an existing item matches, enable the replacement toggle first.

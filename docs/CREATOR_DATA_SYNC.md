@@ -1,45 +1,60 @@
-# Creator mode and data sync
+# Creator patches and data sync
 
-## How it works
+## Model
 
-Creator mode is gated by `EXPO_PUBLIC_CREATOR_MODE_KEY`. Once enabled, every song save (create
-or edit) builds a **full** library ZIP backup and uploads it to the public Drive folder configured
-by `EXPO_PUBLIC_DATA_SYNC_FOLDER_URL`.
+Creator mode uploads **one small JSON patch per creator song save**. It no longer uploads the
+entire library.
 
-Files in the folder:
+- Patch file: `creator-patch-000001.json`
+- Latest pointer: `creator-latest.json`
+- Folder: `EXPO_PUBLIC_CREATOR_PATCH_FOLDER_URL`
 
-- `data-backup.zip` — latest full backup, replaced on each creator save.
-- `data-latest.json` — revision metadata, uploaded after the backup:
-  ```json
-  {
-    "revision": 2,
-    "backupFileName": "data-backup.zip",
-    "sha256": "...",
-    "updatedAt": "...",
-    "songId": 2,
-    "songTitle": "Praise",
-    "appVersion": "3.8.5"
-  }
-  ```
+Each patch is a complete song record plus the singer/key assignments attached to that song. The
+patch does not contain unrelated songs, settings, lineups, or photos. The latest pointer is
+uploaded only after the immutable patch file succeeds.
 
-The revision increments by one for each save.
+The creator's save confirmation reads “Creator patch #1 uploaded.”
 
-Normal users open **Settings → Pull Latest Data**. The screen reads `data-latest.json` with the
-public Drive API key and enables Pull only when the remote revision is newer than the locally
-tagged `data_sync_last_pulled_revision`. Pulling verifies the ZIP checksum, merges matching songs
-and singers from the creator backup, preserves unrelated local data, and then stores the new local
-revision.
+## Pull flow
 
-## Credentials
+Normal users open **Settings → Pull Latest Data**:
 
-This build intentionally embeds the Google OAuth client ID, client secret, and refresh token as
-`EXPO_PUBLIC_DATA_SYNC_*` values so the creator can upload without a separate backend. Those values
-are extractable from the APK. This was an explicit tradeoff for a private/niche app: do not
-redistribute this APK publicly or treat the creator keyword as a security boundary.
+1. The app reads `creator-latest.json` and compares it with the locally applied patch number.
+2. It downloads the pending patches in numeric order.
+3. It lists every song in the pending patches before asking for confirmation.
+4. The user confirms once; no per-song selection is offered.
+5. The app applies the patches automatically and sequentially, showing “Creator patch #N · x of y”.
+6. After each successful patch, the local applied-patch number advances.
 
-The creator keyword is only a UI gate and is also extractable. To revoke/rotate, invalidate the
-refresh token or replace the `EXPO_PUBLIC_DATA_SYNC_*` values and rebuild.
+For each patch:
 
-Because the Drive folder is public so normal users can pull, **the creator backup is publicly
-readable by anyone who has the folder link or the embedded API key**. Do not use creator mode for
-private data unless the folder/access model is changed.
+- If the song already exists, it is updated.
+- If not, it is added.
+- Only that song's singer-key assignments are replaced.
+- A singer referenced by a key that does not exist locally is added to the roster and assigned.
+- No creator deletion is published, so local songs are never removed by pull.
+- Settings and lineups are never changed.
+
+Song matching uses a creator-to-local ID map first, then the creator song ID, then normalized
+title/artist.
+
+## Tags
+
+Songs received through creator patches get a small teal verified check in the lower-right of the
+Library card. If a song is also on an upcoming lineup, the lineup dot sits to its left and the
+check remains the rightmost mark.
+
+If the normal user later edits the song or its keys, the check remains and a tiny amber dot appears
+beside it; the song detail says “Creator patch #N · edited locally.” The next creator patch for that
+song clears the local-edited state. The tag is provenance, not a guarantee that the local text is
+byte-identical to the creator's.
+
+## Scope and limitations
+
+- Patches are generated on creator song create/edit and song-detail key changes.
+- No patch is generated for deletes, singer profile edits, lineup edits, or app settings.
+- Existing libraries receive only the changed songs.
+- A fresh/reset install needs an initial full baseline. That baseline path is not part of this
+  patch stream yet.
+- The Drive patch folder is public so normal users can read it with the app's API key. The embedded
+  OAuth credentials remain an accepted risk for this private app.

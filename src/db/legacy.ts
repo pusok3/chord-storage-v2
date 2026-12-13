@@ -70,8 +70,8 @@ export async function importLegacyPlans(
         `INSERT INTO songs (
           title, artist, bpm, time_signature, original_key,
           intro, verse, pre_chorus, chorus, instrumental, bridge, outro,
-          is_home, home_added_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         plan.title,
         plan.artist,
         plan.bpm,
@@ -84,8 +84,6 @@ export async function importLegacyPlans(
         plan.sectionsAfter.instrumental,
         plan.sectionsAfter.bridge,
         plan.sectionsAfter.outro,
-        plan.isHome ? 1 : 0,
-        plan.isHome ? plan.createdAt : null,
         plan.createdAt,
         now,
       );

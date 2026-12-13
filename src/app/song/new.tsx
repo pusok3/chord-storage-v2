@@ -11,7 +11,7 @@ import type { SongInput } from '@/db/types';
 import { useToast } from '@/components/ToastProvider';
 import { useApp } from '@/state/AppProvider';
 import { goBackOrHome } from '@/lib/navigation';
-import { syncCreatorBackupAfterSave } from '@/lib/creatorDataSync';
+import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
 
 export default function AddSongScreen() {
   const { activeSingers } = useApp();
@@ -20,20 +20,18 @@ export default function AddSongScreen() {
   const { showToast } = useToast();
 
   const save = async (values: SongFormValues, assignments: SingerKeyChoice[]) => {
-    const input: SongInput = {
-      ...values,
-      homeAddedAt: null,
-    };
+    const input: SongInput = { ...values };
     const id = await createSong(input, assignments);
     try {
-      const synced = await syncCreatorBackupAfterSave(
-        Constants.expoConfig?.version ?? '3.7.8',
-        { id, title: values.title },
+      const synced = await syncCreatorPatchAfterSave(
+        Constants.expoConfig?.version ?? '3.8.5',
+        id,
+        { title: null, artist: null },
       );
-      showToast(synced ? `Song created. Creator backup #${synced.revision} uploaded.` : 'Song created.');
+      showToast(synced ? `Song created. Creator patch #${synced.patch} uploaded.` : 'Song created.');
     } catch (syncError) {
       showToast(
-        `Song created locally, but creator backup failed: ${
+        `Song created locally, but creator patch upload failed: ${
           syncError instanceof Error ? syncError.message : String(syncError)
         }`,
         'error',

@@ -16,18 +16,18 @@ export type Song = {
   instrumental: string;
   bridge: string;
   outro: string;
-  isHome: boolean;
-  homeAddedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
 export type SongSummary = Pick<
   Song,
-  'id' | 'title' | 'artist' | 'originalKey' | 'isHome' | 'updatedAt'
+  'id' | 'title' | 'artist' | 'originalKey' | 'updatedAt'
 > & {
   assignmentKey?: KeyName | null;
   onLineup?: boolean;
+  creatorPatchNumber?: number | null;
+  creatorLocallyEdited?: boolean;
 };
 
 export type Singer = {
@@ -44,6 +44,7 @@ export type SingerKeyRow = {
   singerName: string;
   singerPhotoPath: string | null;
   archived: boolean;
+  archivedAt: string | null;
   assignedKey: KeyName | null;
 };
 
@@ -95,10 +96,8 @@ export type SongChartFields = Pick<
 
 export type SongInput = Omit<
   Song,
-  'id' | 'createdAt' | 'updatedAt' | 'homeAddedAt' | 'transposeValue'
-> & {
-  homeAddedAt?: string | null;
-};
+  'id' | 'createdAt' | 'updatedAt' | 'transposeValue'
+>;
 
 export type SingerInput = {
   name: string;

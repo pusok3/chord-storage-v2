@@ -1,6 +1,6 @@
 {
   "name": "chord-storage-rebuild",
-  "version": "3.8.5",
+  "version": "3.8.7",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

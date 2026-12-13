@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'chord-storage.db';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 // Added in schema v2 for optional singer profile pictures.
 export const MIGRATION_1_TO_2_SQL = `
@@ -52,6 +52,35 @@ ALTER TABLE songs ADD COLUMN transpose_value INTEGER NOT NULL DEFAULT 0
   CHECK (transpose_value BETWEEN -12 AND 12);
 `;
 
+
+// Schema v5 removes the unused legacy Home columns and adds creator-sync
+// provenance/mapping tables.
+export const MIGRATION_4_TO_5_SQL = `
+DROP INDEX IF EXISTS idx_songs_home;
+ALTER TABLE songs DROP COLUMN is_home;
+ALTER TABLE songs DROP COLUMN home_added_at;
+
+CREATE TABLE IF NOT EXISTS creator_sync_tags (
+  song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+  patch_number INTEGER NOT NULL CHECK (patch_number >= 1),
+  synced_at TEXT NOT NULL,
+  locally_edited INTEGER NOT NULL DEFAULT 0 CHECK (locally_edited IN (0,1))
+);
+
+CREATE TABLE IF NOT EXISTS creator_song_map (
+  creator_song_id INTEGER PRIMARY KEY,
+  local_song_id INTEGER NOT NULL UNIQUE REFERENCES songs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS creator_singer_map (
+  creator_singer_id INTEGER PRIMARY KEY,
+  local_singer_id INTEGER NOT NULL UNIQUE REFERENCES singers(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_creator_tags_local
+  ON creator_sync_tags(locally_edited);
+`;
+
 export const SHARP_KEY_SQL_LIST = `'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'`;
 
 export const CREATE_SCHEMA_SQL = `
@@ -70,14 +99,10 @@ CREATE TABLE IF NOT EXISTS songs (
   instrumental TEXT NOT NULL DEFAULT '',
   bridge TEXT NOT NULL DEFAULT '',
   outro TEXT NOT NULL DEFAULT '',
-  is_home INTEGER NOT NULL DEFAULT 0 CHECK (is_home IN (0,1)),
-  home_added_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_songs_home
-  ON songs(is_home, home_added_at, id);
 CREATE INDEX IF NOT EXISTS idx_songs_title
   ON songs(title COLLATE NOCASE, artist COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_songs_updated
@@ -181,6 +206,27 @@ CREATE INDEX IF NOT EXISTS idx_lineup_songs_song
   ON lineup_songs(song_id);
 CREATE INDEX IF NOT EXISTS idx_lineup_songs_leader
   ON lineup_songs(song_leader_id);
+
+
+CREATE TABLE IF NOT EXISTS creator_sync_tags (
+  song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+  patch_number INTEGER NOT NULL CHECK (patch_number >= 1),
+  synced_at TEXT NOT NULL,
+  locally_edited INTEGER NOT NULL DEFAULT 0 CHECK (locally_edited IN (0,1))
+);
+
+CREATE TABLE IF NOT EXISTS creator_song_map (
+  creator_song_id INTEGER PRIMARY KEY,
+  local_song_id INTEGER NOT NULL UNIQUE REFERENCES songs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS creator_singer_map (
+  creator_singer_id INTEGER PRIMARY KEY,
+  local_singer_id INTEGER NOT NULL UNIQUE REFERENCES singers(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_creator_tags_local
+  ON creator_sync_tags(locally_edited);
 
 INSERT OR IGNORE INTO app_settings(key, value) VALUES ('theme_mode', 'system');
 INSERT OR IGNORE INTO app_settings(key, value) VALUES ('active_singer_id', '');

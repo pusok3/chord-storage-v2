@@ -1,5 +1,12 @@
 # Screenshots
 
+## 3.8.7 creator patches/tags
+
+- [Creator patch list](screenshots/3.8.7/creator-patch-list.png)
+- [Creator tags in Library](screenshots/3.8.7/library-creator-tags.png)
+- [Locally edited tag](screenshots/3.8.7/library-locally-edited.png)
+- [Up to date](screenshots/3.8.7/creator-patches-up-to-date.png)
+
 ## 3.8.5 comparison/loading
 
 - [Branded loading screen](screenshots/3.8.5/loading-brand.png)

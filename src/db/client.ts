@@ -6,6 +6,7 @@ import {
   MIGRATION_1_TO_2_SQL,
   MIGRATION_2_TO_3_SQL,
   MIGRATION_3_TO_4_SQL,
+  MIGRATION_4_TO_5_SQL,
   SCHEMA_VERSION,
 } from '@/db/schema';
 
@@ -43,6 +44,10 @@ async function migrate(db: SQLite.SQLiteDatabase) {
       if (current === 3) {
         await db.execAsync(MIGRATION_3_TO_4_SQL);
         current = 4;
+      }
+      if (current === 4) {
+        await db.execAsync(MIGRATION_4_TO_5_SQL);
+        current = 5;
       }
       if (current !== SCHEMA_VERSION) {
         throw new Error(`Unsupported database schema version: ${version}`);

@@ -77,8 +77,8 @@ export function CreatorModeSheet({
         </View>
       }>
       <InlineNotice icon="shield-checkmark-outline">
-        Enter the creator keyword. While enabled, every saved song uploads a fresh creator
-        backup to Google Drive.
+        Enter the creator keyword. While enabled, every saved song uploads a numbered creator
+        patch to Google Drive.
       </InlineNotice>
       <TextField
         label="Creator keyword"

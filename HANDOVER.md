@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.8.5 handover
+# Chord Storage V2 — 3.8.7 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.8.5** (versionCode **38**)
-- **APK:** `dist/chord-storage-3.8.5-arm64.apk`
-- **SHA-256:** `e3ba46e990bbfa1baa8e71b639cf4d48c6559492bee354d08c5d08c5c8f9ea58`
+- **Version:** **3.8.7** (versionCode **40**)
+- **APK:** `dist/chord-storage-3.8.7-arm64.apk`
+- **SHA-256:** `469b0afecf8160a2b65f07b781638e97ebab720f91fd1f86dcb472ea58c1327f`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.8.5-arm64.apk
+adb install -r dist/chord-storage-3.8.7-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -88,6 +88,20 @@ read-back verification → single-file check.**
   scroll position resets invisibly.
 - Music Theory scrolling remains fixed.
 - 70 tests, TypeScript, ESLint, schema and migration checks pass.
+
+## 3.8.6–3.8.7 creator patches, tags, and schema v5
+
+- Replaced full-library creator uploads with numbered, per-song creator patches.
+- Pull now lists every pending song, asks for one confirmation, then applies patches sequentially
+  with progress. Matches update; missing songs are added.
+- No creator deletions are published. Lineups and app settings stay local.
+- Missing singers referenced by a patch are added to the roster with their key assignment.
+- Library cards show the teal creator check in the lower-right, after the lineup dot. Local edits
+  keep the check and add a tiny amber dot; detail view shows “Creator patch #N · edited locally.”
+- Schema v5 removes the unused `is_home`/`home_added_at` columns and index. The migration runs on
+  first launch after an app update; existing songs, singers, lineups, and settings are preserved.
+- Patch folder: `EXPO_PUBLIC_CREATOR_PATCH_FOLDER_URL`.
+- 81 tests / 18 suites, TypeScript, ESLint, schema/migration checks, and Expo Doctor 20/20 pass.
 
 ## 3.8.0–3.8.5 comparison mode and branded loading
 
@@ -221,7 +235,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.8.5 · build 38**.
+- Settings App Updates UI inspected; installed version reads **3.8.7 · build 40**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -231,8 +245,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.8.5 (38)**
-  from the actual APK, size 34.88 MB, SHA-256 `e3ba46e…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.8.7 (40)**
+  from the actual APK, size 34.89 MB, SHA-256 `469b0af…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.

@@ -1,33 +1,35 @@
-import { strToU8 } from 'fflate';
 import { File } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
+import { strToU8 } from 'fflate';
 
-import { createBackupZipFromLibrary } from '@/db/backup';
 import { getCreatorModeEnabled } from '@/db/dataSync';
+import { getSong, listSongSingerRows } from '@/db/songs';
 import {
-  DATA_BACKUP_FILE,
-  DATA_SYNC_FILE,
-  DATA_SYNC_FOLDER_URL,
-  parseDataSyncManifest,
-  type DataSyncManifest,
-} from '@/domain/dataSync';
+  CREATOR_PATCH_FORMAT,
+  CREATOR_PATCH_FOLDER_URL,
+  CREATOR_PATCH_LATEST_FILE,
+  CREATOR_PATCH_VERSION,
+  creatorPatchFileName,
+  parseCreatorPatchLatest,
+  type CreatorPatch,
+  type CreatorPatchAssignment,
+  type CreatorPatchSinger,
+} from '@/domain/creatorPatch';
 import { extractDriveFolderId } from '@/domain/updates/updateManifest';
 import { writeCacheBytes } from '@/lib/files';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 
-export type CreatorSyncResult = {
-  revision: number;
-  sha256: string;
-};
+export type CreatorPatchUploadResult = { patch: number };
 
-export function isCreatorDataSyncConfigured(): boolean {
+export function isCreatorPatchSyncConfigured(): boolean {
   return Boolean(
     process.env.EXPO_PUBLIC_DATA_SYNC_CLIENT_ID?.trim() &&
       process.env.EXPO_PUBLIC_DATA_SYNC_CLIENT_SECRET?.trim() &&
       process.env.EXPO_PUBLIC_DATA_SYNC_REFRESH_TOKEN?.trim() &&
-      process.env.EXPO_PUBLIC_CREATOR_MODE_KEY?.trim(),
+      process.env.EXPO_PUBLIC_CREATOR_MODE_KEY?.trim() &&
+      CREATOR_PATCH_FOLDER_URL,
   );
 }
 
@@ -74,15 +76,27 @@ async function findFile(token: string, folderId: string, name: string): Promise<
   const response = await fetch(`${DRIVE_API}/files?${params.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!response.ok) {
-    throw new Error(`Google Drive lookup failed (HTTP ${response.status}).`);
-  }
+  if (!response.ok) throw new Error(`Google Drive lookup failed (HTTP ${response.status}).`);
   const payload = (await response.json()) as { files?: { id?: string; name?: string }[] };
   const matches = (payload.files ?? []).filter((file) => file.id && file.name === name);
   if (matches.length > 1) {
-    throw new Error(`There is more than one ${name} in the creator data folder.`);
+    throw new Error(`There is more than one ${name} in the creator patch folder.`);
   }
   return matches[0]?.id ?? null;
+}
+
+async function readLatestPatch(token: string, folderId: string): Promise<number> {
+  const fileId = await findFile(token, folderId, CREATOR_PATCH_LATEST_FILE);
+  if (!fileId) return 0;
+  const response = await fetch(
+    `${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) {
+    throw new Error(`Could not read ${CREATOR_PATCH_LATEST_FILE} (HTTP ${response.status}).`);
+  }
+  const latest = parseCreatorPatchLatest(JSON.parse(await response.text()));
+  return latest.latestPatch;
 }
 
 async function ensureFile(
@@ -141,59 +155,92 @@ async function uploadFile(
   }
 }
 
-async function readRemoteManifest(
+async function uploadJson(
   token: string,
   folderId: string,
-): Promise<{ revision: number; manifest: DataSyncManifest | null }> {
-  const fileId = await findFile(token, folderId, DATA_SYNC_FILE);
-  if (!fileId) return { revision: 0, manifest: null };
-  const response = await fetch(
-    `${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (!response.ok) throw new Error(`Could not read ${DATA_SYNC_FILE} (HTTP ${response.status}).`);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await response.text());
-  } catch {
-    throw new Error(`${DATA_SYNC_FILE} is not valid JSON.`);
-  }
-  const manifest = parseDataSyncManifest(parsed);
-  return { revision: manifest.revision, manifest };
+  name: string,
+  value: unknown,
+): Promise<void> {
+  const file = await writeCacheBytes(name, strToU8(`${JSON.stringify(value, null, 2)}\n`));
+  await uploadFile(token, folderId, file, name, 'application/json');
 }
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Creator-mode hook: uploads one full backup after a song save. */
-export async function syncCreatorBackupAfterSave(
+/**
+ * Creator-mode hook: uploads one numbered patch containing exactly one song.
+ * The immutable patch is written first; the latest pointer is written last.
+ */
+export async function syncCreatorPatchAfterSave(
   appVersion: string,
-  song: { id: number; title: string },
-): Promise<CreatorSyncResult | null> {
+  songId: number,
+  previous: { title: string | null; artist: string | null },
+): Promise<CreatorPatchUploadResult | null> {
   if (!(await getCreatorModeEnabled())) return null;
   const job = queue.then(async () => {
-    const folderId = extractDriveFolderId(DATA_SYNC_FOLDER_URL);
+    if (!CREATOR_PATCH_FOLDER_URL) {
+      throw new Error('The creator patch folder URL is not configured.');
+    }
+    const folderId = extractDriveFolderId(CREATOR_PATCH_FOLDER_URL);
     const token = await accessToken();
-    const current = await readRemoteManifest(token, folderId);
-    const backup = await createBackupZipFromLibrary(appVersion);
-    const backupFile = await writeCacheBytes(DATA_BACKUP_FILE, backup.bytes);
-    const sha256 = (await new File(backupFile.uri).digest('SHA-256')).toLowerCase();
-    await uploadFile(token, folderId, backupFile, DATA_BACKUP_FILE, 'application/zip');
-    const revision = current.revision + 1;
-    const manifest: DataSyncManifest = {
-      revision,
-      backupFileName: DATA_BACKUP_FILE,
-      sha256,
-      updatedAt: new Date().toISOString(),
-      songId: song.id,
-      songTitle: song.title,
-      appVersion,
-    };
-    const manifestFile = await writeCacheBytes(
-      DATA_SYNC_FILE,
-      strToU8(`${JSON.stringify(manifest, null, 2)}\n`),
+    const latestPatch = await readLatestPatch(token, folderId);
+    const patchNumber = latestPatch + 1;
+    const song = await getSong(songId);
+    if (!song) throw new Error('The saved song could not be loaded for the creator patch.');
+    const rows = await listSongSingerRows(songId);
+    const singerRows = [...rows.active, ...rows.archived].filter(
+      (row) => row.assignedKey != null,
     );
-    await uploadFile(token, folderId, manifestFile, DATA_SYNC_FILE, 'application/json');
-    return { revision, sha256 };
+    const singers: CreatorPatchSinger[] = singerRows.map((row) => ({
+      singerId: row.singerId,
+      name: row.singerName,
+      archivedAt: row.archived ? (row.archivedAt ?? null) : null,
+    }));
+    const assignments: CreatorPatchAssignment[] = singerRows.map((row) => ({
+      singerId: row.singerId,
+      key: row.assignedKey!,
+    }));
+    const patch: CreatorPatch = {
+      format: CREATOR_PATCH_FORMAT,
+      version: CREATOR_PATCH_VERSION,
+      patch: patchNumber,
+      createdAt: new Date().toISOString(),
+      appVersion,
+      operation: 'upsert',
+      song: {
+        id: song.id,
+        title: song.title,
+        artist: song.artist,
+        bpm: song.bpm,
+        timeSignature: song.timeSignature,
+        originalKey: song.originalKey,
+        transposeValue: song.transposeValue,
+        intro: song.intro,
+        verse: song.verse,
+        preChorus: song.preChorus,
+        chorus: song.chorus,
+        instrumental: song.instrumental,
+        bridge: song.bridge,
+        outro: song.outro,
+        createdAt: song.createdAt,
+        updatedAt: song.updatedAt,
+      },
+      previousTitle: previous.title,
+      previousArtist: previous.artist,
+      singers,
+      assignments,
+    };
+    const fileName = creatorPatchFileName(patchNumber);
+    await uploadJson(token, folderId, fileName, patch);
+    const latest = {
+      format: CREATOR_PATCH_FORMAT,
+      version: CREATOR_PATCH_VERSION,
+      latestPatch: patchNumber,
+      latestFileName: fileName,
+      updatedAt: new Date().toISOString(),
+    };
+    await uploadJson(token, folderId, CREATOR_PATCH_LATEST_FILE, latest);
+    return { patch: patchNumber };
   });
   queue = job.catch(() => undefined);
   return job;

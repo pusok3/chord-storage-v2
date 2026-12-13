@@ -24,8 +24,6 @@ type SongRow = {
   instrumental: string;
   bridge: string;
   outro: string;
-  is_home: number;
-  home_added_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -36,14 +34,15 @@ type SongSummaryRow = Pick<
   | 'title'
   | 'artist'
   | 'original_key'
-  | 'is_home'
   | 'updated_at'
 > & {
   active_key: KeyName | null;
   on_lineup: number;
+  creator_patch_number: number | null;
+  creator_locally_edited: number;
 };
 
-export type SongSort = 'recent' | 'title' | 'artist' | 'lineup' | 'home';
+export type SongSort = 'recent' | 'title' | 'artist' | 'lineup';
 export type SingerKeyChoice = {
   singerId: number;
   key: KeyName | null;
@@ -65,8 +64,6 @@ function mapSong(row: SongRow): Song {
     instrumental: row.instrumental,
     bridge: row.bridge,
     outro: row.outro,
-    isHome: row.is_home === 1,
-    homeAddedAt: row.home_added_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -78,10 +75,11 @@ function mapSummary(row: SongSummaryRow): SongSummary {
     title: row.title,
     artist: row.artist,
     originalKey: row.original_key,
-    isHome: row.is_home === 1,
     updatedAt: row.updated_at,
     assignmentKey: row.active_key,
     onLineup: row.on_lineup === 1,
+    creatorPatchNumber: row.creator_patch_number,
+    creatorLocallyEdited: row.creator_locally_edited === 1,
   };
 }
 
@@ -118,9 +116,7 @@ export async function listSongSummaries(options: {
                  AND l.lineup_date >= date('now','localtime')
              ) ASC,
              s.title COLLATE NOCASE ASC, s.id ASC`
-          : options.sort === 'home'
-            ? 's.is_home DESC, s.title COLLATE NOCASE ASC, s.id ASC'
-            : 's.updated_at DESC, s.id DESC';
+          : 's.updated_at DESC, s.id DESC';
 
   const conditions: string[] = [];
   const args: (string | number)[] = [options.activeSingerId ?? 0];
@@ -138,8 +134,10 @@ export async function listSongSummaries(options: {
   }
 
   const rows = await db.getAllAsync<SongSummaryRow>(
-    `SELECT s.id, s.title, s.artist, s.original_key, s.is_home, s.updated_at,
+    `SELECT s.id, s.title, s.artist, s.original_key, s.updated_at,
             ssk.assigned_key AS active_key,
+            cst.patch_number AS creator_patch_number,
+            COALESCE(cst.locally_edited, 0) AS creator_locally_edited,
             EXISTS (
               SELECT 1 FROM lineup_songs ls
               JOIN lineups l ON l.id = ls.lineup_id
@@ -149,6 +147,7 @@ export async function listSongSummaries(options: {
      FROM songs s
      LEFT JOIN song_singer_keys ssk
        ON ssk.song_id = s.id AND ssk.singer_id = ?
+     LEFT JOIN creator_sync_tags cst ON cst.song_id = s.id
      ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
      ORDER BY ${orderBy}`,
     ...args,
@@ -174,53 +173,6 @@ export async function countSongs(): Promise<number> {
   const db = await getDatabase();
   const row = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM songs');
   return row?.count ?? 0;
-}
-
-export async function listHomeSongs(): Promise<Song[]> {
-  const db = await getDatabase();
-  const rows = await db.getAllAsync<SongRow>(
-    `SELECT * FROM songs
-     WHERE is_home = 1
-     ORDER BY COALESCE(home_added_at, created_at) ASC, id ASC`,
-  );
-  return rows.map(mapSong);
-}
-
-export async function countHomeSongs(): Promise<number> {
-  const db = await getDatabase();
-  const row = await db.getFirstAsync<{ count: number }>(
-    'SELECT COUNT(*) AS count FROM songs WHERE is_home = 1',
-  );
-  return row?.count ?? 0;
-}
-
-export type HomeAssignmentMap = Record<number, Record<number, KeyName>>;
-
-export async function listHomeAssignments(
-  songIds: number[],
-): Promise<HomeAssignmentMap> {
-  if (songIds.length === 0) return {};
-  const db = await getDatabase();
-  const placeholders = songIds.map(() => '?').join(',');
-  const rows = await db.getAllAsync<{
-    song_id: number;
-    singer_id: number;
-    assigned_key: KeyName;
-  }>(
-    `SELECT ssk.song_id, ssk.singer_id, ssk.assigned_key
-     FROM song_singer_keys ssk
-     JOIN singers sg ON sg.id = ssk.singer_id
-     WHERE sg.archived_at IS NULL
-       AND ssk.song_id IN (${placeholders})`,
-    ...songIds,
-  );
-
-  const map: HomeAssignmentMap = {};
-  for (const row of rows) {
-    map[row.song_id] ??= {};
-    map[row.song_id][row.singer_id] = row.assigned_key;
-  }
-  return map;
 }
 
 export async function listSongSingerRows(songId: number): Promise<{
@@ -265,6 +217,7 @@ export async function listSongSingerRows(songId: number): Promise<{
     singerName: row.name,
     singerPhotoPath: row.photo_path,
     archived: row.archived_at != null,
+    archivedAt: row.archived_at,
     assignedKey: row.assigned_key,
   });
 
@@ -354,8 +307,8 @@ export async function createSong(
       `INSERT INTO songs (
         title, artist, bpm, time_signature, original_key,
         intro, verse, pre_chorus, chorus, instrumental, bridge, outro,
-        is_home, home_added_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       input.title.trim(),
       input.artist,
       input.bpm,
@@ -368,8 +321,6 @@ export async function createSong(
       input.instrumental,
       input.bridge,
       input.outro,
-      input.isHome ? 1 : 0,
-      input.isHome ? now : null,
       now,
       now,
     );
@@ -392,24 +343,17 @@ export async function updateSong(
   const now = nowIso();
 
   await db.withTransactionAsync(async () => {
-    const existing = await db.getFirstAsync<{
-      is_home: number;
-      home_added_at: string | null;
-      created_at: string;
-    }>('SELECT is_home, home_added_at, created_at FROM songs WHERE id = ?', id);
+    const existing = await db.getFirstAsync<{ id: number }>(
+      'SELECT id FROM songs WHERE id = ?',
+      id,
+    );
     if (!existing) throw new Error('Song not found.');
-
-    const homeAddedAt = input.isHome
-      ? existing.is_home === 1
-        ? (existing.home_added_at ?? existing.created_at)
-        : now
-      : null;
 
     await db.runAsync(
       `UPDATE songs SET
         title = ?, artist = ?, bpm = ?, time_signature = ?, original_key = ?,
         intro = ?, verse = ?, pre_chorus = ?, chorus = ?, instrumental = ?,
-        bridge = ?, outro = ?, is_home = ?, home_added_at = ?, updated_at = ?
+        bridge = ?, outro = ?, updated_at = ?
        WHERE id = ?`,
       input.title.trim(),
       input.artist,
@@ -423,13 +367,15 @@ export async function updateSong(
       input.instrumental,
       input.bridge,
       input.outro,
-      input.isHome ? 1 : 0,
-      homeAddedAt,
       now,
       id,
     );
 
     await applyActiveSingerAssignments(db, id, assignments);
+    await db.runAsync(
+      'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+      id,
+    );
   });
 }
 
@@ -458,6 +404,10 @@ export async function assignSingerKey(
     now,
     now,
   );
+  await db.runAsync(
+    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+    songId,
+  );
 }
 
 export async function clearSingerKey(songId: number, singerId: number): Promise<void> {
@@ -472,6 +422,10 @@ export async function clearSingerKey(songId: number, singerId: number): Promise<
     songId,
     singerId,
   );
+  await db.runAsync(
+    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+    songId,
+  );
 }
 
 
@@ -481,17 +435,8 @@ export async function updateSongTranspose(songId: number, value: number): Promis
   }
   const db = await getDatabase();
   await db.runAsync('UPDATE songs SET transpose_value = ? WHERE id = ?', value, songId);
-}
-
-export async function setHomeMembership(songId: number, isHome: boolean): Promise<void> {
-  const db = await getDatabase();
-  const now = nowIso();
   await db.runAsync(
-    `UPDATE songs SET is_home = ?, home_added_at = ?, updated_at = ?
-     WHERE id = ?`,
-    isHome ? 1 : 0,
-    isHome ? now : null,
-    now,
+    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
     songId,
   );
 }

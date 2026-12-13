@@ -183,7 +183,7 @@ export async function mergeBackup(
           `UPDATE songs SET
             title = ?, artist = ?, bpm = ?, time_signature = ?, original_key = ?,
             transpose_value = ?, intro = ?, verse = ?, pre_chorus = ?, chorus = ?,
-            instrumental = ?, bridge = ?, outro = ?, is_home = ?, home_added_at = ?,
+            instrumental = ?, bridge = ?, outro = ?,
             created_at = ?, updated_at = ?
            WHERE id = ?`,
           song.title,
@@ -199,8 +199,6 @@ export async function mergeBackup(
           song.instrumental,
           song.bridge,
           song.outro,
-          song.isHome ? 1 : 0,
-          song.homeAddedAt,
           song.createdAt,
           song.updatedAt,
           song.id,
@@ -212,8 +210,8 @@ export async function mergeBackup(
           `INSERT INTO songs(
             id, title, artist, bpm, time_signature, original_key, transpose_value,
             intro, verse, pre_chorus, chorus, instrumental, bridge, outro,
-            is_home, home_added_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           song.id,
           song.title,
           song.artist,
@@ -228,8 +226,6 @@ export async function mergeBackup(
           song.instrumental,
           song.bridge,
           song.outro,
-          song.isHome ? 1 : 0,
-          song.homeAddedAt,
           song.createdAt,
           song.updatedAt,
         );

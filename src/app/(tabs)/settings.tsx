@@ -165,8 +165,8 @@ export default function SettingsScreen() {
             title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
             subtitle={
               creatorEnabled
-                ? 'Song saves upload a fresh creator backup'
-                : 'Unlock creator backup uploads with a keyword'
+                ? 'Song saves upload creator patches'
+                : 'Unlock creator patch uploads with a keyword'
             }
             onPress={() => {
               if (creatorEnabled) setDisableCreatorOpen(true);
@@ -176,7 +176,7 @@ export default function SettingsScreen() {
           <SettingsRow
             icon="cloud-download-outline"
             title="Pull Latest Data"
-            subtitle="Sync the newest creator backup"
+            subtitle="Sync the newest creator patches"
             onPress={() => router.push('/pull-data' as Href)}
           />
         </View>
@@ -227,7 +227,7 @@ export default function SettingsScreen() {
       <ConfirmDialog
         visible={disableCreatorOpen}
         title="Disable Creator Mode?"
-        message="Songs will keep saving locally, but they will no longer upload creator backups to Google Drive."
+        message="Songs will keep saving locally, but they will no longer upload creator patches to Google Drive."
         confirmLabel="Disable"
         destructive
         onConfirm={async () => {

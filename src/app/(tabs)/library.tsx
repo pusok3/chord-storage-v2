@@ -92,6 +92,8 @@ export default function LibraryScreen() {
         keyValue={item.originalKey}
         keyCaption="Original key"
         onLineup={item.onLineup}
+        creatorPatchNumber={item.creatorPatchNumber}
+        creatorLocallyEdited={item.creatorLocallyEdited}
         onPress={() =>
           router.push({ pathname: '/song/[id]', params: { id: String(item.id) } })
         }

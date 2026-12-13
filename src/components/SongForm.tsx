@@ -59,7 +59,6 @@ export type SongFormValues = {
   instrumental: string;
   bridge: string;
   outro: string;
-  isHome: boolean;
 };
 
 export type SongFormAssignments = Record<number, KeyName | null>;
@@ -263,7 +262,6 @@ export function SongForm({
         instrumental: normalizeChordText(sections.instrumental),
         bridge: normalizeChordText(sections.bridge),
         outro: normalizeChordText(sections.outro),
-        isHome: initialSong?.isHome ?? false,
       };
       const choices = singers.map((singer) => ({
         singerId: singer.id,

@@ -18,7 +18,7 @@ import type { SingerKeyChoice } from '@/db/songs';
 import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { goBackOrHome } from '@/lib/navigation';
-import { syncCreatorBackupAfterSave } from '@/lib/creatorDataSync';
+import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
 
 export default function EditSongScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,17 +67,18 @@ export default function EditSongScreen() {
   );
 
   const save = async (values: SongFormValues, choices: SingerKeyChoice[]) => {
-    const input: SongInput = { ...values, homeAddedAt: song?.homeAddedAt ?? null };
+    const input: SongInput = { ...values };
     await updateSong(songId, input, choices);
     try {
-      const synced = await syncCreatorBackupAfterSave(
-        Constants.expoConfig?.version ?? '3.7.8',
-        { id: songId, title: values.title },
+      const synced = await syncCreatorPatchAfterSave(
+        Constants.expoConfig?.version ?? '3.8.5',
+        songId,
+        { title: song?.title ?? null, artist: song?.artist ?? null },
       );
-      showToast(synced ? `Song updated. Creator backup #${synced.revision} uploaded.` : 'Song updated.');
+      showToast(synced ? `Song updated. Creator patch #${synced.patch} uploaded.` : 'Song updated.');
     } catch (syncError) {
       showToast(
-        `Song updated locally, but creator backup failed: ${
+        `Song updated locally, but creator patch upload failed: ${
           syncError instanceof Error ? syncError.message : String(syncError)
         }`,
         'error',
