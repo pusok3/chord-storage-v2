@@ -175,6 +175,41 @@ export default function SettingsScreen() {
         </View>
 
         <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Creator & Data</SectionLabel>
+          <SettingsRow
+            icon={creatorEnabled ? 'shield-checkmark-outline' : 'lock-closed-outline'}
+            title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
+            subtitle={
+              creatorEnabled
+                ? 'Song saves upload creator patches'
+                : 'Unlock creator patch uploads with a keyword'
+            }
+            onPress={() => {
+              if (creatorEnabled) setDisableCreatorOpen(true);
+              else setCreatorSheetOpen(true);
+            }}
+          />
+          <SettingsRow
+            icon="cloud-download-outline"
+            title="Pull Latest Data"
+            subtitle="Sync the newest creator patches"
+            onPress={() => router.push('/pull-data' as Href)}
+          />
+        </View>
+
+        {Platform.OS === 'android' ? (
+          <View style={{ gap: spacing.sm }}>
+            <SectionLabel>App Updates</SectionLabel>
+            <SettingsRow
+              icon="cloud-download-outline"
+              title="App Updates"
+              subtitle="Check for a new version"
+              onPress={() => router.push('/updates' as Href)}
+            />
+          </View>
+        ) : null}
+
+        <View style={{ gap: spacing.sm }}>
           <SectionLabel>Library data</SectionLabel>
           <SettingsRow
             icon="cloud-download-outline"
@@ -200,41 +235,6 @@ export default function SettingsScreen() {
             subtitle="Erase all progress and keep only the 8 starter singers"
             tone="danger"
             onPress={() => setResetOpen(true)}
-          />
-        </View>
-
-        {Platform.OS === 'android' ? (
-          <View style={{ gap: spacing.sm }}>
-            <SectionLabel>App Updates</SectionLabel>
-            <SettingsRow
-              icon="cloud-download-outline"
-              title="App Updates"
-              subtitle="Check for a new version"
-              onPress={() => router.push('/updates' as Href)}
-            />
-          </View>
-        ) : null}
-
-        <View style={{ gap: spacing.sm }}>
-          <SectionLabel>Creator & Data</SectionLabel>
-          <SettingsRow
-            icon={creatorEnabled ? 'shield-checkmark-outline' : 'lock-closed-outline'}
-            title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
-            subtitle={
-              creatorEnabled
-                ? 'Song saves upload creator patches'
-                : 'Unlock creator patch uploads with a keyword'
-            }
-            onPress={() => {
-              if (creatorEnabled) setDisableCreatorOpen(true);
-              else setCreatorSheetOpen(true);
-            }}
-          />
-          <SettingsRow
-            icon="cloud-download-outline"
-            title="Pull Latest Data"
-            subtitle="Sync the newest creator patches"
-            onPress={() => router.push('/pull-data' as Href)}
           />
         </View>
 

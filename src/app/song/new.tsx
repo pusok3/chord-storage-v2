@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 
 import { SongForm, type SongFormAssignments, type SongFormValues } from '@/components/SongForm';
@@ -16,7 +16,14 @@ import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
 export default function AddSongScreen() {
   const { activeSingers } = useApp();
   const goBack = useCallback(() => goBackOrHome(), []);
-  useHardwareBack(goBack);
+  const [saving, setSaving] = useState(false);
+  useHardwareBack(
+    useCallback(() => {
+      if (saving) return true;
+      goBack();
+      return true;
+    }, [goBack, saving]),
+  );
   const { showToast } = useToast();
 
   const save = async (values: SongFormValues, assignments: SingerKeyChoice[]) => {
@@ -47,6 +54,7 @@ export default function AddSongScreen() {
         singers={activeSingers}
         onCancel={goBack}
         onSave={save}
+        onSavingChange={setSaving}
       />
     </Screen>
   );

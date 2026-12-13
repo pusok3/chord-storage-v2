@@ -13,6 +13,7 @@ import {
   SecondaryButton,
 } from '@/components/ui';
 import { deleteSong, getSong, listSongSingerRows, updateSong } from '@/db/songs';
+import { getCreatorTag, type CreatorTag } from '@/db/creatorPatches';
 import type { SongInput, Song } from '@/db/types';
 import type { SingerKeyChoice } from '@/db/songs';
 import { useApp } from '@/state/AppProvider';
@@ -23,7 +24,14 @@ import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
 export default function EditSongScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useCallback(() => goBackOrHome(), []);
-  useHardwareBack(goBack);
+  const [saving, setSaving] = useState(false);
+  useHardwareBack(
+    useCallback(() => {
+      if (saving) return true;
+      goBack();
+      return true;
+    }, [goBack, saving]),
+  );
   const songId = Number(id);
   const { colors, spacing } = useTheme();
   const { activeSingers } = useApp();
@@ -33,13 +41,15 @@ export default function EditSongScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [creatorTag, setCreatorTag] = useState<CreatorTag | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [loadedSong, rows] = await Promise.all([
+      const [loadedSong, rows, tag] = await Promise.all([
         getSong(songId),
         listSongSingerRows(songId),
+        getCreatorTag(songId),
       ]);
       if (!loadedSong) {
         setError('Song not found.');
@@ -47,6 +57,7 @@ export default function EditSongScreen() {
         return;
       }
       setSong(loadedSong);
+      setCreatorTag(tag);
       setAssignments(
         rows.active
           .filter((row) => row.assignedKey != null)
@@ -126,6 +137,8 @@ export default function EditSongScreen() {
         initialSong={song}
         initialAssignments={assignments}
         singers={activeSingers}
+        creatorVerified={creatorTag != null}
+        onSavingChange={setSaving}
         onCancel={goBack}
         onSave={save}
         onRequestDelete={() => setDeleteOpen(true)}

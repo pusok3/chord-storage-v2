@@ -1,5 +1,11 @@
 # Screenshots
 
+## 3.8.25 verified mark and patch check
+
+- [Creator patch check flow](screenshots/3.8.25/creator-patch-check.png)
+- [Song detail verified mark](screenshots/3.8.25/song-detail-verified.png)
+- [Amber local-edit check](screenshots/3.8.25/library-amber-check.png)
+
 ## 3.8.24 chord display polish
 
 - [Final bass-mode bracket styling](screenshots/3.8.24/bass-mode.png)

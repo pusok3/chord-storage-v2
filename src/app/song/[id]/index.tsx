@@ -247,9 +247,13 @@ export default function SongDetailScreen() {
             </View>
             {creatorTag ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Ionicons name="checkmark-circle" size={15} color={colors.accent} />
+                <Ionicons
+                  name="checkmark-circle"
+                  size={15}
+                  color={creatorTag.locallyEdited ? colors.warning : colors.accent}
+                />
                 <Text style={[typography.small, { color: colors.textMuted }]}>
-                  Creator patch #{creatorTag.patchNumber}
+                  Creator verified
                   {creatorTag.locallyEdited ? ' · edited locally' : ''}
                 </Text>
               </View>

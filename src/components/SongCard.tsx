@@ -33,7 +33,7 @@ export function SongCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${creatorPatchNumber ? `, creator patch ${creatorPatchNumber}${creatorLocallyEdited ? ', edited locally' : ''}` : ''}`}
+      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${creatorPatchNumber ? `, creator verified${creatorLocallyEdited ? ', edited locally' : ''}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,

@@ -1,6 +1,5 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useToast } from '@/components/ToastProvider';
 import { InlineNotice, PrimaryButton, Screen, ScreenHeader, SectionLabel } from '@/components/ui';
@@ -26,14 +25,21 @@ import { useTheme } from '@/theme/ThemeProvider';
 export default function PullDataScreen() {
   const { colors, spacing, typography, radii } = useTheme();
   const goBack = useCallback(() => goBackOrHome(), []);
-  useHardwareBack(goBack);
+  const [pulling, setPulling] = useState(false);
+  useHardwareBack(
+    useCallback(() => {
+      if (pulling) return true;
+      goBack();
+      return true;
+    }, [goBack, pulling]),
+  );
   const { reloadSession } = useApp();
   const { showToast } = useToast();
   const [latestPatch, setLatestPatch] = useState(0);
   const [appliedPatch, setAppliedPatch] = useState(0);
   const [pending, setPending] = useState<CreatorPatch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pulling, setPulling] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [current, setCurrent] = useState(0);
   const [empty, setEmpty] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,14 +82,9 @@ export default function PullDataScreen() {
       }
     } finally {
       setLoading(false);
+      setChecked(true);
     }
   }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
 
   const canPull = pending.length > 0 && !pulling;
 
@@ -106,6 +107,8 @@ export default function PullDataScreen() {
         setAppliedPatch(patch.patch);
       }
       await reloadSession();
+      setPending([]);
+      setAppliedPatch(applied);
       Alert.alert(
         'Creator patches applied',
         `${pending.length} creator patch${pending.length === 1 ? '' : 'es'} applied through #${applied}.${
@@ -114,7 +117,6 @@ export default function PullDataScreen() {
             : ''
         }`,
       );
-      await load();
     } catch (pullError) {
       const message = pullError instanceof Error ? pullError.message : String(pullError);
       setError(`Stopped at creator patch #${applied + 1}. ${message}`);
@@ -130,7 +132,7 @@ export default function PullDataScreen() {
       <ScreenHeader
         title="Creator Patches"
         subtitle="Pull latest creator song updates"
-        onBack={goBack}
+        onBack={pulling ? undefined : goBack}
       />
       <ScrollView
         contentContainerStyle={{
@@ -143,19 +145,30 @@ export default function PullDataScreen() {
           lineups, and settings stay untouched. Pulling is automatic and sequential.
         </InlineNotice>
 
-        {loading ? (
-          <View style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
-            <ActivityIndicator color={colors.accent} />
-          </View>
-        ) : empty ? (
+        {!checked && !loading ? (
+          <InlineNotice icon="information-circle-outline">
+            Tap the button below to check the creator patch folder. Nothing is downloaded until you
+            do.
+          </InlineNotice>
+        ) : null}
+
+        {checked && loading ? (
+          <InlineNotice icon="sync-outline">Checking for new creator patches…</InlineNotice>
+        ) : null}
+
+        {checked && !loading && empty ? (
           <InlineNotice icon="cloud-offline-outline">
             The creator has not published any creator patches yet.
           </InlineNotice>
-        ) : pending.length === 0 ? (
+        ) : null}
+
+        {checked && !loading && !empty && pending.length === 0 ? (
           <InlineNotice icon="checkmark-circle-outline">
             You are up to date. Creator patch #{appliedPatch} is the latest applied patch.
           </InlineNotice>
-        ) : (
+        ) : null}
+
+        {checked && pending.length > 0 ? (
           <>
             <View
               style={{
@@ -207,16 +220,22 @@ export default function PullDataScreen() {
                 {current} of {pending.length}
               </InlineNotice>
             ) : null}
-
-            <PrimaryButton
-              label={`Confirm and Pull ${pending.length} Patch${pending.length === 1 ? '' : 'es'}`}
-              icon="cloud-download-outline"
-              onPress={pull}
-              loading={pulling}
-              disabled={!canPull}
-            />
           </>
-        )}
+        ) : null}
+
+        <PrimaryButton
+          label={
+            pending.length > 0
+              ? 'Update Patch'
+              : checked
+                ? 'Check Again'
+                : 'Check for Patches'
+          }
+          icon={pending.length > 0 ? 'cloud-download-outline' : 'search-outline'}
+          onPress={pending.length > 0 ? pull : load}
+          loading={loading || pulling}
+          disabled={loading || pulling}
+        />
 
         {error ? (
           <InlineNotice tone="danger" icon="alert-circle-outline">
@@ -224,7 +243,6 @@ export default function PullDataScreen() {
           </InlineNotice>
         ) : null}
 
-        <PrimaryButton label="Check Again" onPress={load} loading={loading} />
       </ScrollView>
     </Screen>
   );

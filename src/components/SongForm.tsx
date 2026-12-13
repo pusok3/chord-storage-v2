@@ -76,6 +76,8 @@ export function SongForm({
   onCancel,
   onSave,
   onRequestDelete,
+  creatorVerified = false,
+  onSavingChange,
 }: {
   mode: 'create' | 'edit';
   initialSong?: Song;
@@ -87,35 +89,48 @@ export function SongForm({
     assignments: SingerKeyChoice[],
   ) => Promise<void>;
   onRequestDelete?: () => void;
+  creatorVerified?: boolean;
+  onSavingChange?: (saving: boolean) => void;
 }) {
   const { colors, spacing, typography, radii } = useTheme();
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const [initialSnapshot] = useState(() => ({
+    title: initialSong?.title ?? '',
+    artist: initialSong?.artist ?? '',
+    bpm: initialSong?.bpm == null ? '' : String(initialSong.bpm),
+    timeSignature: normalizeTimeSignature(initialSong?.timeSignature),
+    originalKey: (initialSong?.originalKey ?? 'D') as KeyName,
+    sections: {
+      intro: initialSong?.intro ?? '',
+      verse: initialSong?.verse ?? '',
+      preChorus: initialSong?.preChorus ?? '',
+      chorus: initialSong?.chorus ?? '',
+      instrumental: initialSong?.instrumental ?? '',
+      bridge: initialSong?.bridge ?? '',
+      outro: initialSong?.outro ?? '',
+    },
+    assignments: (() => {
+      const initial: SongFormAssignments = {};
+      for (const singer of singers) initial[singer.id] = null;
+      for (const row of initialAssignments ?? []) {
+        initial[row.singerId] = row.key ?? null;
+      }
+      return initial;
+    })(),
+  }));
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [lineupActiveIds, setLineupActiveIds] = useState<Set<number>>(() => new Set());
-  const [title, setTitle] = useState(initialSong?.title ?? '');
-  const [artist, setArtist] = useState(initialSong?.artist ?? '');
-  const [bpm, setBpm] = useState(initialSong?.bpm == null ? '' : String(initialSong.bpm));
-  const [timeSignature, setTimeSignature] = useState(
-    normalizeTimeSignature(initialSong?.timeSignature),
+  const [title, setTitle] = useState(initialSnapshot.title);
+  const [artist, setArtist] = useState(initialSnapshot.artist);
+  const [bpm, setBpm] = useState(initialSnapshot.bpm);
+  const [timeSignature, setTimeSignature] = useState(initialSnapshot.timeSignature);
+  const [originalKey, setOriginalKey] = useState<KeyName>(initialSnapshot.originalKey);
+  const [sections, setSections] = useState<Record<(typeof SECTION_DEFS)[number]['key'], string>>(
+    initialSnapshot.sections,
   );
-  const [originalKey, setOriginalKey] = useState<KeyName>(initialSong?.originalKey ?? 'D');
-  const [sections, setSections] = useState<Record<(typeof SECTION_DEFS)[number]['key'], string>>({
-    intro: initialSong?.intro ?? '',
-    verse: initialSong?.verse ?? '',
-    preChorus: initialSong?.preChorus ?? '',
-    chorus: initialSong?.chorus ?? '',
-    instrumental: initialSong?.instrumental ?? '',
-    bridge: initialSong?.bridge ?? '',
-    outro: initialSong?.outro ?? '',
-  });
-  const [assignments, setAssignments] = useState<SongFormAssignments>(() => {
-    const initial: SongFormAssignments = {};
-    for (const singer of singers) initial[singer.id] = null;
-    for (const row of initialAssignments ?? []) {
-      initial[row.singerId] = row.key ?? null;
-    }
-    return initial;
-  });
+  const [assignments, setAssignments] = useState<SongFormAssignments>(
+    initialSnapshot.assignments,
+  );
   const [picker, setPicker] = useState<SingerPickerState>(null);
   const [singerKeysOpen, setSingerKeysOpen] = useState(false);
   const [referenceSongs, setReferenceSongs] = useState<SongSummary[]>([]);
@@ -204,6 +219,22 @@ export function SongForm({
     [sections],
   );
 
+  const dirty = useMemo(() => {
+    const base = initialSnapshot;
+    return (
+      title.trim() !== base.title.trim() ||
+      artist !== base.artist ||
+      bpm.trim() !== base.bpm ||
+      normalizeTimeSignature(timeSignature) !== base.timeSignature ||
+      originalKey !== base.originalKey ||
+      SECTION_DEFS.some((section) => sections[section.key] !== base.sections[section.key]) ||
+      singers.some(
+        (singer) =>
+          (assignments[singer.id] ?? null) !== (base.assignments[singer.id] ?? null),
+      )
+    );
+  }, [artist, assignments, bpm, initialSnapshot, originalKey, sections, singers, timeSignature, title]);
+
   const applyOriginalKey = (key: KeyName, transpose: boolean) => {
     if (transpose) {
       setSections((current) => ({
@@ -248,6 +279,7 @@ export function SongForm({
     }
     setError(null);
     setSaving(true);
+    onSavingChange?.(true);
     try {
       const values: SongFormValues = {
         title: cleanTitle,
@@ -272,6 +304,7 @@ export function SongForm({
       setError(saveError instanceof Error ? saveError.message : String(saveError));
     } finally {
       setSaving(false);
+      onSavingChange?.(false);
     }
   };
 
@@ -287,12 +320,13 @@ export function SongForm({
       <ScreenHeader
         title={mode === 'edit' ? 'Edit song' : 'Add song'}
         subtitle={mode === 'edit' ? title || 'Song details' : 'Build a new chord chart'}
-        onBack={onCancel}
+        onBack={saving ? undefined : onCancel}
         right={
           <PrimaryButton
             label="Save"
             onPress={save}
             loading={saving}
+            disabled={saving || !dirty || !title.trim()}
             style={{ minHeight: 40, paddingHorizontal: 14 }}
           />
         }
@@ -309,6 +343,12 @@ export function SongForm({
         {error ? (
           <InlineNotice tone="danger" icon="alert-circle-outline">
             {error}
+          </InlineNotice>
+        ) : null}
+
+        {mode === 'edit' && creatorVerified ? (
+          <InlineNotice tone="warning" icon="shield-checkmark-outline">
+            Editing this song will change its creator verified mark to amber for your local copy.
           </InlineNotice>
         ) : null}
 
@@ -589,6 +629,7 @@ export function SongForm({
           label={mode === 'edit' ? 'Save changes' : 'Create song'}
           onPress={save}
           loading={saving}
+          disabled={saving || !dirty || !title.trim()}
           icon="checkmark"
         />
 

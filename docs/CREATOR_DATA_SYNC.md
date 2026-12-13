@@ -19,10 +19,10 @@ The creator's save confirmation reads “Creator patch #1 uploaded.”
 
 Normal users open **Settings → Pull Latest Data**:
 
-1. The app reads `creator-latest.json` and compares it with the locally applied patch number.
+1. The user taps **Check for Patches**; the app reads `creator-latest.json` and compares it with the locally applied patch number.
 2. It downloads the pending patches in numeric order.
 3. It lists every song in the pending patches before asking for confirmation.
-4. The user confirms once; no per-song selection is offered.
+4. If patches exist, the same button becomes **Update Patch**. The user confirms once; no per-song selection is offered.
 5. The app applies the patches automatically and sequentially, showing “Creator patch #N · x of y”.
 6. After each successful patch, the local applied-patch number advances.
 
