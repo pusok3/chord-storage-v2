@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.8.9 handover
+# Chord Storage V2 — 3.8.24 handover
 
 ## Deliverable
 
@@ -7,14 +7,14 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.8.9** (versionCode **42**)
-- **APK:** `dist/chord-storage-3.8.9-arm64.apk`
-- **SHA-256:** `867cb78560dece010e8ddd823d0fc1b80106fc3f37b93f2b65ef9af782b01d12`
+- **Version:** **3.8.24** (versionCode **57**)
+- **APK:** `dist/chord-storage-3.8.24-arm64.apk`
+- **SHA-256:** `def726525f39890d85fdb7c0e4c03a540413822a30fe77d42d867ae29c9dd023`
 - **Schema:** v4 (unchanged)
 - **Tests:** 70 / 15 suites
 
 ```bash
-adb install -r dist/chord-storage-3.8.9-arm64.apk
+adb install -r dist/chord-storage-3.8.24-arm64.apk
 ```
 
 ## New: in-app APK updates
@@ -88,6 +88,16 @@ read-back verification → single-file check.**
   scroll position resets invisibly.
 - Music Theory scrolling remains fixed.
 - 70 tests, TypeScript, ESLint, schema and migration checks pass.
+
+## 3.8.10–3.8.24 final chord-display polish
+
+- Removed the lineup dot entirely. Creator tags remain lower-right; locally edited songs show an
+  amber check instead of the teal check and no secondary dot.
+- Bass mode renders the root plus slash thin/muted while the bass note stays highlighted. Brackets
+  retain the chord's color, size, and boldness.
+- Triple-tap detection moved off the header/navigation and onto the scrolling chart area only.
+- Swipe motion remains finger-following with +1/−1 cues; left raises and right lowers.
+- 81 tests / 18 suites, schema/migration checks, Expo Doctor 20/20.
 
 ## 3.8.8–3.8.9 focused chord preferences and swipe motion
 
@@ -248,7 +258,7 @@ read-back verification → single-file check.**
 
 - Production APK built and installed successfully over 3.4.0; existing data preserved (215 songs,
   3 singers, lineup, picture).
-- Settings App Updates UI inspected; installed version reads **3.8.9 · build 42**.
+- Settings App Updates UI inspected; installed version reads **3.8.24 · build 57**.
 - The previous official folder URL in SQLite was automatically migrated to the new official folder.
 - The official folder serves the uploaded `com.pusok3.chordstorage` 3.7.2 (25) build. The APK
   and matching latest.json were uploaded and verified in order.
@@ -258,8 +268,8 @@ read-back verification → single-file check.**
   restored afterward.
 - Check with no API key produced the expected configuration error and did not download anything.
 - Android unknown-source settings action verified to open the correct per-app screen.
-- `npm run release:android:dry` passed with the configured Drive key: extracted **3.8.9 (42)**
-  from the actual APK, size 34.90 MB, SHA-256 `867cb78…`, generated `dist/latest.json` with no
+- `npm run release:android:dry` passed with the configured Drive key: extracted **3.8.24 (57)**
+  from the actual APK, size 34.90 MB, SHA-256 `def7265…`, generated `dist/latest.json` with no
   `apkUrl`. The built `assets/index.android.bundle` contains the configured API key (value not
   logged).
 - Production command correctly fails before building when the build-time Drive API key is absent.

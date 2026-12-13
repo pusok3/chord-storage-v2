@@ -63,15 +63,19 @@ export function ChordChart({
                   </Text>
                 );
               } else if (overChord && bassMode) {
-                const slash = token.indexOf('/');
+                const parts = splitBassToken(token);
                 renderedToken = (
                   <>
-                    <Text style={[baseTextStyle, { color: colors.textMuted }]}>
-                      {token.slice(0, slash + 1)}
+                    {parts.leading ? <Text style={baseTextStyle}>{parts.leading}</Text> : null}
+                    <Text
+                      style={[
+                        baseTextStyle,
+                        { color: colors.textMuted, fontWeight: '400' as const },
+                      ]}>
+                      {parts.root}
                     </Text>
-                    <Text style={[baseTextStyle, { color: colors.chord }]}>
-                      {token.slice(slash + 1)}
-                    </Text>
+                    <Text style={baseTextStyle}>{parts.bass}</Text>
+                    {parts.trailing ? <Text style={baseTextStyle}>{parts.trailing}</Text> : null}
                   </>
                 );
               } else {
@@ -96,6 +100,25 @@ export function ChordChart({
       ) : null}
     </View>
   );
+}
+
+function splitBassToken(token: string): {
+  leading: string;
+  root: string;
+  bass: string;
+  trailing: string;
+} {
+  const leading = /^\[+/.exec(token)?.[0] ?? '';
+  const trailing = /\]+$/.exec(token)?.[0] ?? '';
+  const core = token.slice(leading.length, token.length - trailing.length);
+  const slash = core.indexOf('/');
+  if (slash < 0) return { leading, root: core, bass: '', trailing };
+  return {
+    leading,
+    root: core.slice(0, slash + 1),
+    bass: core.slice(slash + 1),
+    trailing,
+  };
 }
 
 function hideBassNote(token: string, parsed: NonNullable<ReturnType<typeof parseChordToken>>): string {

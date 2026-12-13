@@ -82,22 +82,13 @@ export function SongCard({
         </View>
         <View style={styles.rightMeta}>
           {creatorPatchNumber ? (
-            <View style={styles.creatorMark}>
-              {creatorLocallyEdited ? (
-                <View
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={[styles.editedDot, { backgroundColor: colors.warning }]}
-                />
-              ) : null}
-              <Ionicons
-                name="checkmark-circle"
-                size={16}
-                color={colors.accent}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              />
-            </View>
+            <Ionicons
+              name="checkmark-circle"
+              size={16}
+              color={creatorLocallyEdited ? colors.warning : colors.accent}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            />
           ) : null}
         </View>
       </View>
@@ -136,15 +127,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
     marginBottom: 2,
-  },
-  creatorMark: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  editedDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 999,
   },
 });

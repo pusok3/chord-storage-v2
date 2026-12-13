@@ -1,5 +1,10 @@
 # Screenshots
 
+## 3.8.24 chord display polish
+
+- [Final bass-mode bracket styling](screenshots/3.8.24/bass-mode.png)
+- [Amber local-edit check](screenshots/3.8.24/library-amber-check.png)
+
 ## 3.8.9 focused chord preferences
 
 - [Bass mode](screenshots/3.8.9/bass-mode.png)

@@ -28,7 +28,6 @@ import {
   type ComparisonSection,
 } from '@/components/TranspositionComparison';
 import type { Lineup, LineupSong } from '@/db/lineups';
-import { getChordDisplayPreferences } from '@/db/chordPreferences';
 import { transposeChordText } from '@/domain/music/chords';
 import { transposeNote } from '@/domain/music/notes';
 import { normalizeTimeSignature } from '@/domain/song/timeSignature';
@@ -66,6 +65,8 @@ export function LineupChordView({
   onManageSinger,
   onTransposeChange,
   onNavigate,
+  bassMode,
+  hideBassNotes,
 }: {
   lineup: Lineup;
   song: LineupSong;
@@ -75,6 +76,8 @@ export function LineupChordView({
   onManageSinger: () => void;
   onTransposeChange: (value: number) => void;
   onNavigate: (delta: number) => void;
+  bassMode: boolean;
+  hideBassNotes: boolean;
 }) {
   const { colors, spacing, typography, radii } = useTheme();
   const insets = useSafeAreaInsets();
@@ -86,23 +89,9 @@ export function LineupChordView({
   const [autoScrollMode, setAutoScrollMode] = useState<AutoScrollMode>('off');
   const [transposeOpen, setTransposeOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
-  const [bassMode, setBassMode] = useState(false);
-  const [hideBassNotes, setHideBassNotes] = useState(false);
   const [transposeDraft, setTransposeDraft] = useState(
     song.transposeValue ?? 0,
   );
-
-  useEffect(() => {
-    let active = true;
-    getChordDisplayPreferences().then((prefs) => {
-      if (!active) return;
-      setBassMode(prefs.bassMode);
-      setHideBassNotes(prefs.hideBassNotes);
-    }).catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // The saved singer/original key is never changed by transpose. Only the
   // chart shown here uses the temporary transposed key.
@@ -299,13 +288,7 @@ export function LineupChordView({
             { backgroundColor: colors.background, paddingTop: insets.top },
           ]}
         >
-          <Animated.View
-            style={{ flex: 1, opacity: fadeOpacity }}
-            onTouchStart={onTouchStart}
-            onTouchMove={onTouchMove}
-            onTouchEnd={onTouchEnd}
-            onTouchCancel={onTouchCancel}
-          >
+          <Animated.View style={{ flex: 1, opacity: fadeOpacity }}>
             <View style={[styles.header, { borderBottomColor: colors.border }]}>
               <Pressable
                 accessibilityRole="button"
@@ -378,6 +361,10 @@ export function LineupChordView({
                 viewportHeightRef.current = event.nativeEvent.layout.height;
               }}
               scrollEventThrottle={16}
+              onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
+              onTouchEnd={onTouchEnd}
+              onTouchCancel={onTouchCancel}
               contentContainerStyle={{
                 paddingHorizontal: 18,
                 paddingTop: spacing.md,
@@ -569,6 +556,7 @@ export function LineupChordView({
                       {section.label}
                     </Text>
                     <ChordChart
+                      key={`${section.key}-${bassMode ? 'b' : 'n'}-${hideBassNotes ? 'h' : 's'}`}
                       text={section.text}
                       chartKey={chordKey}
                       fontSize={21}

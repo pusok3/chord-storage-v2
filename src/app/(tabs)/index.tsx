@@ -20,6 +20,7 @@ import { useToast } from '@/components/ToastProvider';
 import { EmptyState, KeyPickerSheet, PrimaryButton, Screen } from '@/components/ui';
 import { assignSingerKey, updateSongTranspose } from '@/db/songs';
 import { listLineups, type Lineup } from '@/db/lineups';
+import { getChordDisplayPreferences, type ChordDisplayPreferences } from '@/db/chordPreferences';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { todayDateString } from '@/lib/dates';
 import type { KeyName } from '@/domain/music/notes';
@@ -48,13 +49,21 @@ export default function LineupsScreen() {
   const [openSong, setOpenSong] = useState<{ lineupId: number; lineupSongId: number } | null>(
     null,
   );
+  const [chordPreferences, setChordPreferences] = useState<ChordDisplayPreferences>({
+    bassMode: false,
+    hideBassNotes: false,
+  });
 
   const load = useCallback(async (refresh = false) => {
     if (refresh) setRefreshing(true);
     else setLoading(true);
     try {
-      const rows = await listLineups();
+      const [rows, chordPrefs] = await Promise.all([
+        listLineups(),
+        getChordDisplayPreferences(),
+      ]);
       setLineups(rows);
+      setChordPreferences(chordPrefs);
       setExpandedLineupIds((current) => {
         const valid = new Set(
           [...current].filter((id) => rows.some((lineup) => lineup.id === id)),
@@ -307,6 +316,8 @@ export default function LineupsScreen() {
                 showToast(error instanceof Error ? error.message : String(error), 'error'),
               );
           }}
+          bassMode={chordPreferences.bassMode}
+          hideBassNotes={chordPreferences.hideBassNotes}
           onNavigate={(delta) => {
             const next = selectedLineup.songs[selectedSongIndex + delta];
             if (next) {

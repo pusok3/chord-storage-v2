@@ -43,8 +43,8 @@ title/artist.
 Songs received through creator patches get a small teal verified check in the lower-right of the
 Library card. The lineup membership dot has been removed.
 
-If the normal user later edits the song or its keys, the check remains and a tiny amber dot appears
-beside it; the song detail says “Creator patch #N · edited locally.” The next creator patch for that
+If the normal user later edits the song or its keys, the check remains but turns amber; the song
+detail says “Creator patch #N · edited locally.” The next creator patch for that
 song clears the local-edited state. The tag is provenance, not a guarantee that the local text is
 byte-identical to the creator's.
 
