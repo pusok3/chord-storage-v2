@@ -47,6 +47,9 @@ adb install -r dist/chord-storage-3.9.0-arm64.apk
   patch. The creator sees the live teal verified check straight away and the Pull screen reports
   up to date without downloading their own patch. Failed uploads keep the existing amber state.
 - 87 tests / 20 suites, TypeScript, ESLint, schema check, v1→v6 migration check pass.
+- The creator upload/self-verification path was not exercised against the live patch folder, to
+  avoid publishing test data to the shared creator patch stream. The unchanged upload path now
+  calls `markCreatorPatchUploaded` only after both uploads succeed.
 - Emulator validation: role chooser card selection; Singer 3-tab layout; add lyrics song
   (Amazing Grace); singer library hides keys; create lineup with no key UI and “Everything is set”;
   lineup song opens lyric reader with reading line/highlight; Auto/Slow scroll moved the text and
