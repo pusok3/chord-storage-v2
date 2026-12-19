@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.9.0 handover
+# Chord Storage V2 — 3.9.1 handover
 
 ## Deliverable
 
@@ -7,15 +7,45 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.9.0** (versionCode **59**)
-- **APK:** `dist/chord-storage-3.9.0-arm64.apk`
-- **SHA-256:** `e86022cbaa3b69f78bc95af7a024491f233ccaf73ebe0c4a89c64ceb56fd3a32`
+- **Version:** **3.9.1** (versionCode **60**)
+- **APK:** `dist/chord-storage-3.9.1-arm64.apk`
+- **SHA-256:** `3959a698577e5dc068c05aa93bd0f7d81a61892637b6314abd4e26e2c5b8432f`
 - **Schema:** v6 (`song_lyrics`)
-- **Tests:** 87 / 20 suites
+- **Tests:** 88 / 20 suites
 
 ```bash
-adb install -r dist/chord-storage-3.9.0-arm64.apk
+adb install -r dist/chord-storage-3.9.1-arm64.apk
 ```
+
+## 3.9.1 Singer lyrics reader and role-specific Creator Mode
+
+- Singer lyrics auto-scroll now resumes from the current scroll position after Auto is stopped and
+  started again. Only a lyric already at the very bottom starts over from the top. Auto's cycle
+  remains Auto → Slow → Medium → Stop.
+- While auto-scrolling, dragging the lyrics pauses the automatic movement. After the drag and any
+  momentum finish, auto-scroll immediately continues from the reader's new position.
+- `[bracketed]` text in the focused lyrics view is drawn in the muted grey used by bass mode chords;
+  the rest of the line keeps the normal or active-line accent colour. The reading-line highlight is
+  retained, including for bracket-only lines where only the background marks the active line.
+- The focused lyrics view now has Previous / `N of M songs` / Next controls pinned to the bottom.
+  Changing songs stops auto-scroll, resets to the top of the new lyric, and remounts the reader.
+- Tapping a song in the Singer Library now opens the singer edit screen directly.
+- Creator Mode is split by role: `creator_mode_enabled` (musician, original code via
+  `EXPO_PUBLIC_CREATOR_MODE_KEY` unchanged) and `creator_mode_enabled_singer` (new code via
+  `EXPO_PUBLIC_SINGER_CREATOR_MODE_KEY`, format `creator-si` + four chars + `ng`). The sheet title,
+  copy, and success toast follow the active role.
+- Changing roles clears both Creator Mode flags. The user must enter the new role's creator code to
+  enable Creator Mode again; the success toast notes when Creator Mode was turned off.
+- Singer Creator Mode lyric saves auto-upload a creator patch (with lyrics), mark that song
+  Creator verified locally, and advance the applied patch locally, so Pull reports up to date.
+  Normal users never upload and never gain a verified state from their own add/update.
+- Emulator validation: Singer role switch; library tap opened Edit lyrics; `[VERSE]` and `[CHORUS]`
+  grey inside the active line; bottom `1 of 2 songs` → Next loaded `2 of 2 songs` → Previous
+  returned; Auto resumed mid-lyric without jumping top; swipe during Slow auto-scroll moved earlier
+  and continued from there; the original musician creator code was rejected in Singer's gate, the
+  new Singer code enabled, switching roles showed Creator Mode turned off, the original musician
+  code still enabled Musician Creator Mode, and switching back to Singer cleared it again.
+- 88 tests / 20 suites, TypeScript, ESLint, schema check, v1→v6 migration check pass.
 
 ## 3.9.0 Musician & Singer roles, lyrics, creator self-verification
 
@@ -28,8 +58,8 @@ adb install -r dist/chord-storage-3.9.0-arm64.apk
 - Singer lineups hide key columns/pills, key prompts, missing-key status, and the key picker in
   new/edit lineup and song picker. Leader selection and lineup editing still work.
 - Singer lineups open `LineupLyricsView`: a full-screen lyrics reader with a fixed teal reading
-  line, the line crossing it highlighted, and Auto → Slow → Medium → Stop scrolling. It has no
-  Previous/Next song controls; back returns to the lineup.
+  line, the line crossing it highlighted, and Auto → Slow → Medium → Stop scrolling. (The bottom
+  Previous/Next controls were added in 3.9.1.)
 - Singer Library uses the normal search/sort/add flow but song cards have no key badge. The song
   screen shows lyrics only, and the add/edit forms accept title, artist, and lyrics (no BPM,
   time signature, original key, chord sections, or singer keys).

@@ -8,6 +8,7 @@ export const DATA_SYNC_FOLDER_URL =
   DEFAULT_UPDATE_FOLDER_URL;
 
 export const CREATOR_MODE_KEY = 'creator_mode_enabled';
+export const SINGER_CREATOR_MODE_KEY = 'creator_mode_enabled_singer';
 export const DATA_SYNC_LOCAL_REVISION_KEY = 'data_sync_last_pulled_revision';
 
 export type DataSyncManifest = {

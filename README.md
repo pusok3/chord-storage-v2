@@ -5,8 +5,8 @@ for Android. Built with React Native, Expo, TypeScript, Expo Router, and Expo SQ
 
 ## Current release
 
-- Version **3.9.0** (Android versionCode 59)
-- Installable APK: `dist/chord-storage-3.9.0-arm64.apk`
+- Version **3.9.1** (Android versionCode 60)
+- Installable APK: `dist/chord-storage-3.9.1-arm64.apk`
 - Application ID: `com.pusok3.chordstorage`
 - New app icon, adaptive icon, splash, and favicon from the supplied asset set.
 
@@ -31,21 +31,27 @@ Cool turquoise-teal on predominantly neutral light and charcoal surfaces. See
 - **Navigation** — icon-only tabs. Selected and held tabs use the same soft teal area; no circular
   ripple.
 
-## Roles and lyrics — 3.9.0
+## Roles and lyrics
 
 - On first launch, and from **Settings → Your role → Change my role**, the app asks **Musician** or
   **Singer**. The choice is stored in `app_settings.app_mode` and switching it changes the visible
   tabs and tools immediately.
 - **Musician** keeps the existing chord, singer-key, lineup, and tuner views.
 - **Singer** shows Lineups, Library, and Settings. Lineup songs open a lyrics reader with a fixed
-  reading line, an active-line highlight, and Slow → Medium → Stop auto-scroll. There is no
-  Previous/Next song control in that reader.
+  reading line, an active-line highlight, and Slow → Medium → Stop auto-scroll. Previous / `N of M
+  songs` / Next controls sit at the bottom, like the musician reader. Auto resumes from the current
+  scroll position, and dragging during auto-scroll pauses and then resumes immediately from the
+  new position. `[bracketed]` text is greyed out.
 - Singer Library adds and edits **lyrics only** — no chord, key, BPM, or time-signature fields.
-  Lineup creation and lineup cards hide key controls for singers.
+  Tapping a library song opens its singer edit view. Lineup creation and lineup cards hide key
+  controls for singers.
 - Lyrics are stored once per song in the new one-to-one `song_lyrics` table (schema v6), exported
   and imported with backups, and included in creator patches when present.
 - A creator's own successful song save now marks that song **Creator verified** locally and
   advances the creator patch version, so the creator does not need to Pull their own upload.
+- Creator Mode is role-specific: the original musician creator code is unchanged while the
+  singer has a different creator code. Changing roles turns Creator Mode off for both roles.
+  Normal users never upload patches or gain a verified mark from their own edits.
 
 ## Data
 
@@ -77,7 +83,7 @@ npx expo prebuild --platform android
 npx expo run:android
 ```
 
-`npm run quality` runs TypeScript, ESLint, **87 Jest tests in 20 suites**, schema checks, and the
+`npm run quality` runs TypeScript, ESLint, **88 Jest tests in 20 suites**, schema checks, and the
 v1→v2→v3→v4→v5→v6 migration check.
 
 - [Visual identity](docs/VISUAL_IDENTITY.md)

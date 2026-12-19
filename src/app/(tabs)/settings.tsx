@@ -73,7 +73,7 @@ export default function SettingsScreen() {
       Promise.all([
         countSongs(),
         countSingers(),
-        getCreatorModeEnabled(),
+        getCreatorModeEnabled(appMode ?? 'musician'),
         getChordDisplayPreferences(),
       ])
         .then(([songs, singers, creator, chordPrefs]) => {
@@ -88,7 +88,7 @@ export default function SettingsScreen() {
       return () => {
         active = false;
       };
-    }, []),
+    }, [appMode]),
   );
 
   const changeBassMode = async (value: boolean) => {
@@ -124,10 +124,16 @@ export default function SettingsScreen() {
       return;
     }
     setSwitchingRole(true);
+    const hadCreatorMode = creatorEnabled;
     try {
       await selectAppMode(roleDraft);
+      setCreatorEnabled(false);
       setRoleSheetOpen(false);
-      showToast(`Switched to ${appModeLabel(roleDraft)} view.`);
+      showToast(
+        `Switched to ${appModeLabel(roleDraft)} view.${
+          hadCreatorMode ? ' Creator mode was turned off.' : ''
+        }`,
+      );
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), 'error');
     } finally {
@@ -226,8 +232,10 @@ export default function SettingsScreen() {
             title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
             subtitle={
               creatorEnabled
-                ? 'Song saves upload creator patches'
-                : 'Unlock creator patch uploads with a keyword'
+                ? singerMode
+                  ? 'Lyric saves upload creator patches'
+                  : 'Song saves upload creator patches'
+                : 'Unlock creator patch uploads with this role’s code'
             }
             onPress={() => {
               if (creatorEnabled) setDisableCreatorOpen(true);
@@ -334,22 +342,31 @@ export default function SettingsScreen() {
       </ScrollView>
 
       <CreatorModeSheet
+        mode={appMode ?? 'musician'}
         visible={creatorSheetOpen}
         onClose={() => setCreatorSheetOpen(false)}
         onEnabled={() => {
           setCreatorEnabled(true);
-          showToast('Creator mode enabled. Song saves will upload creator patches.');
+          showToast(
+            appMode === 'singer'
+              ? 'Singer creator mode enabled. Lyric saves will upload creator patches.'
+              : 'Creator mode enabled. Song saves will upload creator patches.',
+          );
         }}
       />
 
       <ConfirmDialog
         visible={disableCreatorOpen}
-        title="Disable Creator Mode?"
-        message="Songs will keep saving locally, but they will no longer upload creator patches to Google Drive."
+        title={`Disable ${singerMode ? 'Singer' : 'Musician'} Creator Mode?`}
+        message={
+          singerMode
+            ? 'Lyrics will keep saving locally, but they will no longer upload creator patches to Google Drive.'
+            : 'Songs will keep saving locally, but they will no longer upload creator patches to Google Drive.'
+        }
         confirmLabel="Disable"
         destructive
         onConfirm={async () => {
-          await setCreatorModeEnabled(false);
+          await setCreatorModeEnabled(false, appMode ?? 'musician');
           setCreatorEnabled(false);
           setDisableCreatorOpen(false);
           showToast('Creator mode disabled.');
@@ -396,6 +413,7 @@ export default function SettingsScreen() {
               </Text>
               <Text style={[typography.small, { color: colors.textMuted, lineHeight: 19 }]}>
                 This changes the tabs and tools you see. Your saved songs stay on this device.
+                Switching role signs you out of Creator Mode.
               </Text>
             </View>
             <Pressable

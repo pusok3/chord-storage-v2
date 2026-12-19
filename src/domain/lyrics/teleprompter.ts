@@ -27,3 +27,33 @@ export function lyricLines(lyrics: string): string[] {
   if (!lyrics.trim()) return [];
   return lyrics.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
 }
+
+export type LyricSegment = {
+  text: string;
+  bracketed: boolean;
+};
+
+/**
+ * Splits one lyric line into plain and [bracketed] chunks so bracketed
+ * labels (e.g. [VERSE]) can be drawn in the muted grey used for chords in
+ * bass mode without affecting the rest of the line.
+ */
+export function splitBracketSegments(line: string): LyricSegment[] {
+  if (!line) return [];
+  const segments: LyricSegment[] = [];
+  const pattern = /\[[^\]]*\]/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null = pattern.exec(line);
+  while (match) {
+    if (match.index > cursor) {
+      segments.push({ text: line.slice(cursor, match.index), bracketed: false });
+    }
+    segments.push({ text: match[0], bracketed: true });
+    cursor = match.index + match[0].length;
+    match = pattern.exec(line);
+  }
+  if (cursor < line.length) {
+    segments.push({ text: line.slice(cursor), bracketed: false });
+  }
+  return segments;
+}

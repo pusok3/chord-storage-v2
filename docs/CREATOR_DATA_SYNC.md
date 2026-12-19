@@ -67,3 +67,17 @@ creator's own lyrics-only edits are uploaded the same way when Creator mode is o
   patch stream yet.
 - The Drive patch folder is public so normal users can read it with the app's API key. The embedded
   OAuth credentials remain an accepted risk for this private app.
+
+## Role-specific Creator Mode — 3.9.1
+
+- Creator Mode is per role. Musician keeps the original `EXPO_PUBLIC_CREATOR_MODE_KEY` validation
+  unchanged. Singer has a separate code configured by
+  `EXPO_PUBLIC_SINGER_CREATOR_MODE_KEY` (format `creator-si` + four chosen characters + `ng`).
+- Separate persisted flags are used: `creator_mode_enabled` (musician) and
+  `creator_mode_enabled_singer` (singer).
+- Changing roles clears both flags, so the user is signed out of Creator Mode and must enter the
+  creator code for the role they switch to.
+- With Singer Creator Mode on, a lyric update uploads a numbered patch (including `lyrics`) and
+  marks that song Creator verified locally, advancing the applied patch number just like the
+  musician's own creator save. With Creator Mode off, adding or editing lyrics never uploads and
+  never adds a verified mark.

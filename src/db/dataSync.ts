@@ -2,14 +2,30 @@ import { getSetting, setSetting } from '@/db/settings';
 import {
   CREATOR_MODE_KEY,
   DATA_SYNC_LOCAL_REVISION_KEY,
+  SINGER_CREATOR_MODE_KEY,
 } from '@/domain/dataSync';
+import type { AppMode } from '@/domain/appMode';
 
-export async function getCreatorModeEnabled(): Promise<boolean> {
-  return (await getSetting(CREATOR_MODE_KEY)) === '1';
+const CREATOR_MODE_KEYS: Record<AppMode, string> = {
+  musician: CREATOR_MODE_KEY,
+  singer: SINGER_CREATOR_MODE_KEY,
+};
+
+export async function getCreatorModeEnabled(mode: AppMode): Promise<boolean> {
+  return (await getSetting(CREATOR_MODE_KEYS[mode])) === '1';
 }
 
-export async function setCreatorModeEnabled(enabled: boolean): Promise<void> {
-  await setSetting(CREATOR_MODE_KEY, enabled ? '1' : '0');
+export async function setCreatorModeEnabled(
+  enabled: boolean,
+  mode: AppMode,
+): Promise<void> {
+  await setSetting(CREATOR_MODE_KEYS[mode], enabled ? '1' : '0');
+}
+
+/** Switching roles signs the account out of Creator Mode for both roles. */
+export async function clearAllCreatorModes(): Promise<void> {
+  await setSetting(CREATOR_MODE_KEY, '0');
+  await setSetting(SINGER_CREATOR_MODE_KEY, '0');
 }
 
 export async function getLastPulledDataRevision(): Promise<number> {

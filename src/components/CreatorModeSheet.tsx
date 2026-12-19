@@ -9,13 +9,17 @@ import {
   TextField,
 } from '@/components/ui';
 import { setCreatorModeEnabled } from '@/db/dataSync';
+import type { AppMode } from '@/domain/appMode';
+import { getCreatorCode } from '@/domain/creatorCode';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export function CreatorModeSheet({
+  mode,
   visible,
   onClose,
   onEnabled,
 }: {
+  mode: AppMode;
   visible: boolean;
   onClose: () => void;
   onEnabled: () => void;
@@ -24,7 +28,7 @@ export function CreatorModeSheet({
   const [keyword, setKeyword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const expected = process.env.EXPO_PUBLIC_CREATOR_MODE_KEY?.trim() ?? '';
+  const expected = getCreatorCode(mode);
 
   const close = () => {
     setKeyword('');
@@ -38,13 +42,13 @@ export function CreatorModeSheet({
       return;
     }
     if (keyword.trim() !== expected) {
-      setError('That keyword is not correct.');
+      setError('That creator code is not correct for this role.');
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await setCreatorModeEnabled(true);
+      await setCreatorModeEnabled(true, mode);
       setKeyword('');
       onEnabled();
       onClose();
@@ -59,7 +63,7 @@ export function CreatorModeSheet({
     <ModalFormShell
       visible={visible}
       placement="center"
-      title="Enable Creator Mode"
+      title={`Enable ${mode === 'singer' ? 'Singer' : 'Musician'} Creator Mode`}
       onClose={busy ? () => undefined : close}
       footer={
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -77,17 +81,18 @@ export function CreatorModeSheet({
         </View>
       }>
       <InlineNotice icon="shield-checkmark-outline">
-        Enter the creator keyword. While enabled, every saved song uploads a numbered creator
-        patch to Google Drive.
+        Enter this role&apos;s creator code. While enabled, every saved{' '}
+        {mode === 'singer' ? 'lyric update' : 'song'} uploads a numbered creator patch to Google
+        Drive.
       </InlineNotice>
       <TextField
-        label="Creator keyword"
+        label="Creator code"
         value={keyword}
         onChangeText={(value) => {
           setKeyword(value);
           setError(null);
         }}
-        placeholder="Enter keyword"
+        placeholder="Enter creator code"
         secureTextEntry
         autoCapitalize="none"
         autoCorrect={false}

@@ -98,7 +98,11 @@ export default function LibraryScreen() {
         creatorLocallyEdited={item.creatorLocallyEdited}
         showKey={!singerMode}
         onPress={() =>
-          router.push({ pathname: '/song/[id]', params: { id: String(item.id) } })
+          router.push(
+            singerMode
+              ? { pathname: '/song/[id]/edit', params: { id: String(item.id) } }
+              : { pathname: '/song/[id]', params: { id: String(item.id) } },
+          )
         }
       />
     ),

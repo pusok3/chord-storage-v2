@@ -1,6 +1,7 @@
 import {
   findActiveLyricLine,
   lyricLines,
+  splitBracketSegments,
 } from '@/domain/lyrics/teleprompter';
 
 describe('lyrics teleprompter helpers', () => {
@@ -28,5 +29,24 @@ describe('lyrics teleprompter helpers', () => {
     expect(lyricLines('Line one\n\nLine two')).toEqual(['Line one', '', 'Line two']);
     expect(lyricLines('  \n \n')).toEqual([]);
     expect(lyricLines('')).toEqual([]);
+  });
+
+  it('marks bracketed labels separately from the lyric text', () => {
+    expect(splitBracketSegments('[VERSE]')).toEqual([
+      { text: '[VERSE]', bracketed: true },
+    ]);
+    expect(splitBracketSegments('[VERSE] Unspeakable joy')).toEqual([
+      { text: '[VERSE]', bracketed: true },
+      { text: ' Unspeakable joy', bracketed: false },
+    ]);
+    expect(splitBracketSegments('Unspeakable joy [x2] forever')).toEqual([
+      { text: 'Unspeakable joy ', bracketed: false },
+      { text: '[x2]', bracketed: true },
+      { text: ' forever', bracketed: false },
+    ]);
+    expect(splitBracketSegments('No labels here')).toEqual([
+      { text: 'No labels here', bracketed: false },
+    ]);
+    expect(splitBracketSegments('')).toEqual([]);
   });
 });

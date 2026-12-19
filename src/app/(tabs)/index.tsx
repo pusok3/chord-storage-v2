@@ -304,9 +304,20 @@ export default function LineupsScreen() {
       {selectedLineup && selectedSong ? (
         singerMode ? (
           <LineupLyricsView
+            key={selectedSong.lineupSongId}
             lineup={selectedLineup}
             song={selectedSong}
+            songIndex={selectedSongIndex}
             onBack={() => setOpenSong(null)}
+            onNavigate={(delta) => {
+              const next = selectedLineup.songs[selectedSongIndex + delta];
+              if (next) {
+                setOpenSong({
+                  lineupId: selectedLineup.id,
+                  lineupSongId: next.lineupSongId,
+                });
+              }
+            }}
           />
         ) : (
         <LineupChordView

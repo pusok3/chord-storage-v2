@@ -17,6 +17,7 @@ import type { Lineup, LineupSong } from '@/db/lineups';
 import {
   findActiveLyricLine,
   lyricLines,
+  splitBracketSegments,
   type LyricLineBounds,
 } from '@/domain/lyrics/teleprompter';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -30,11 +31,15 @@ const AUTO_SCROLL_SPEEDS: Record<Exclude<AutoScrollMode, 'off'>, number> = {
 export function LineupLyricsView({
   lineup,
   song,
+  songIndex,
   onBack,
+  onNavigate,
 }: {
   lineup: Lineup;
   song: LineupSong;
+  songIndex: number;
   onBack: () => void;
+  onNavigate: (delta: number) => void;
 }) {
   const { colors, spacing, typography, radii } = useTheme();
   const insets = useSafeAreaInsets();
@@ -45,6 +50,7 @@ export function LineupLyricsView({
   const viewportHeightRef = useRef(0);
   const lineBoundsRef = useRef<LyricLineBounds[]>([]);
   const activeLineRef = useRef(-1);
+  const isUserScrollingRef = useRef(false);
   const [lyrics, setLyrics] = useState<string | null>(null);
   const [guideY, setGuideY] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -91,6 +97,14 @@ export function LineupLyricsView({
       const now = Date.now();
       const elapsed = Math.min(50, Math.max(0, now - last));
       last = now;
+      if (isUserScrollingRef.current) {
+        // The reader is dragging the lyrics: pause our own movement and keep
+        // the target at their finger position. The next frame after release
+        // resumes from there immediately.
+        autoTargetRef.current = offsetRef.current;
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const maxOffset = Math.max(
         0,
         contentHeightRef.current - viewportHeightRef.current,
@@ -126,9 +140,19 @@ export function LineupLyricsView({
 
   const cycleAutoScroll = () => {
     if (autoScrollMode === 'off') {
-      offsetRef.current = 0;
-      autoTargetRef.current = 0;
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      const maxOffset = Math.max(
+        0,
+        contentHeightRef.current - viewportHeightRef.current,
+      );
+      if (maxOffset > 0 && offsetRef.current >= maxOffset - 0.5) {
+        // Only a finished lyric starts over from the top. Anywhere else,
+        // Auto picks up from the current reading position.
+        offsetRef.current = 0;
+        autoTargetRef.current = 0;
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+      } else {
+        autoTargetRef.current = offsetRef.current;
+      }
       setAutoScrollMode('slow');
       return;
     }
@@ -163,7 +187,7 @@ export function LineupLyricsView({
               {song.title}
             </Text>
             <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>
-              {song.artist || 'Unknown artist'} · Song {lineup.songs.findIndex((item) => item.lineupSongId === song.lineupSongId) + 1} of {lineup.songs.length}
+              {song.artist || 'Unknown artist'}
             </Text>
           </View>
           <Pressable
@@ -238,7 +262,24 @@ export function LineupLyricsView({
                 onScroll={(event) => {
                   offsetRef.current = event.nativeEvent.contentOffset.y;
                   contentHeightRef.current = event.nativeEvent.contentSize.height;
+                  if (isUserScrollingRef.current) {
+                    autoTargetRef.current = offsetRef.current;
+                  }
                   updateActiveLine(offsetRef.current, guideY);
+                }}
+                onScrollBeginDrag={() => {
+                  isUserScrollingRef.current = true;
+                }}
+                onScrollEndDrag={() => {
+                  isUserScrollingRef.current = false;
+                  autoTargetRef.current = offsetRef.current;
+                }}
+                onMomentumScrollBegin={() => {
+                  isUserScrollingRef.current = true;
+                }}
+                onMomentumScrollEnd={() => {
+                  isUserScrollingRef.current = false;
+                  autoTargetRef.current = offsetRef.current;
                 }}
                 onContentSizeChange={(_, height) => {
                   contentHeightRef.current = height;
@@ -273,7 +314,17 @@ export function LineupLyricsView({
                             styles.lyricText,
                             { color: active ? colors.accent : colors.text },
                           ]}>
-                          {line}
+                          {splitBracketSegments(line).map((segment, segmentIndex) => (
+                            <Text
+                              key={`${segmentIndex}-${segment.bracketed ? 'b' : 't'}`}
+                              style={
+                                segment.bracketed
+                                  ? { color: colors.textMuted }
+                                  : undefined
+                              }>
+                              {segment.text}
+                            </Text>
+                          ))}
                         </Text>
                       ) : (
                         <View style={styles.blankLine} />
@@ -296,6 +347,45 @@ export function LineupLyricsView({
               ) : null}
             </>
           )}
+        </View>
+
+        <View
+          style={[
+            styles.songNav,
+            {
+              borderTopColor: colors.border,
+              backgroundColor: colors.background,
+              paddingHorizontal: spacing.md,
+              paddingTop: spacing.sm,
+              paddingBottom: Math.max(insets.bottom, spacing.sm),
+              gap: spacing.sm,
+            },
+          ]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous song"
+            disabled={songIndex === 0}
+            onPress={() => onNavigate(-1)}
+            style={[styles.navButton, { opacity: songIndex === 0 ? 0.35 : 1 }]}>
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
+            <Text style={[typography.small, { color: colors.text }]}>Previous</Text>
+          </Pressable>
+          <Text style={[typography.small, styles.songCount, { color: colors.textMuted }]}>
+            {songIndex + 1} of {lineup.songs.length}{' '}
+            {lineup.songs.length === 1 ? 'song' : 'songs'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next song"
+            disabled={songIndex === lineup.songs.length - 1}
+            onPress={() => onNavigate(1)}
+            style={[
+              styles.navButton,
+              { opacity: songIndex === lineup.songs.length - 1 ? 0.35 : 1 },
+            ]}>
+            <Text style={[typography.small, { color: colors.text }]}>Next</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.text} />
+          </Pressable>
         </View>
       </View>
     </Modal>
@@ -356,5 +446,21 @@ const styles = StyleSheet.create({
     height: 2,
     opacity: 0.85,
     borderRadius: 1,
+  },
+  songNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  navButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 4,
+  },
+  songCount: {
+    flex: 1,
+    textAlign: 'center',
   },
 });

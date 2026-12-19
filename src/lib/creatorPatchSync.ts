@@ -3,6 +3,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { strToU8 } from 'fflate';
 
 import { getCreatorModeEnabled } from '@/db/dataSync';
+import { getAppMode } from '@/db/settings';
+import type { AppMode } from '@/domain/appMode';
+import { getCreatorCode } from '@/domain/creatorCode';
 import { getSongLyrics } from '@/db/lyrics';
 import { markCreatorPatchUploaded } from '@/db/creatorPatches';
 import { getSong, listSongSingerRows } from '@/db/songs';
@@ -25,12 +28,12 @@ const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 
 export type CreatorPatchUploadResult = { patch: number };
 
-export function isCreatorPatchSyncConfigured(): boolean {
+export function isCreatorPatchSyncConfigured(mode: AppMode): boolean {
   return Boolean(
     process.env.EXPO_PUBLIC_DATA_SYNC_CLIENT_ID?.trim() &&
       process.env.EXPO_PUBLIC_DATA_SYNC_CLIENT_SECRET?.trim() &&
       process.env.EXPO_PUBLIC_DATA_SYNC_REFRESH_TOKEN?.trim() &&
-      process.env.EXPO_PUBLIC_CREATOR_MODE_KEY?.trim() &&
+      getCreatorCode(mode) &&
       CREATOR_PATCH_FOLDER_URL,
   );
 }
@@ -178,7 +181,8 @@ export async function syncCreatorPatchAfterSave(
   songId: number,
   previous: { title: string | null; artist: string | null },
 ): Promise<CreatorPatchUploadResult | null> {
-  if (!(await getCreatorModeEnabled())) return null;
+  const mode = (await getAppMode()) ?? 'musician';
+  if (!(await getCreatorModeEnabled(mode))) return null;
   const job = queue.then(async () => {
     if (!CREATOR_PATCH_FOLDER_URL) {
       throw new Error('The creator patch folder URL is not configured.');

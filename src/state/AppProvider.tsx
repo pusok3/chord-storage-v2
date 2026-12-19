@@ -13,6 +13,7 @@ import { Image, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react
 import { RoleChoiceCards } from '@/components/RoleChooser';
 import { PrimaryButton, Screen } from '@/components/ui';
 import { getDatabase } from '@/db/client';
+import { clearAllCreatorModes } from '@/db/dataSync';
 import {
   getAppMode,
   setAppMode as persistAppMode,
@@ -115,6 +116,12 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const selectAppMode = useCallback(async (mode: AppMode) => {
+    const currentMode = await getAppMode();
+    if (currentMode != null && currentMode !== mode) {
+      // Creator Mode belongs to one role at a time. Changing role must sign
+      // the user out and require the new role's creator code to enable again.
+      await clearAllCreatorModes();
+    }
     setBoot((current) =>
       current.status === 'ready' ? { ...current, appMode: mode } : current,
     );
