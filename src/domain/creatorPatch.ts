@@ -34,6 +34,8 @@ export type CreatorPatchSong = {
   instrumental: string;
   bridge: string;
   outro: string;
+  /** Added with singer mode; absent from patches made before schema v6. */
+  lyrics?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -123,6 +125,7 @@ export function parseCreatorPatch(value: unknown): CreatorPatch {
       instrumental: String(song.instrumental),
       bridge: String(song.bridge),
       outro: String(song.outro),
+      ...(typeof song.lyrics === 'string' ? { lyrics: song.lyrics } : {}),
       createdAt: String(song.createdAt ?? ''),
       updatedAt: String(song.updatedAt ?? ''),
     },

@@ -15,6 +15,17 @@ const count = (sqlText) => db.prepare(sqlText).get().count;
 
 db.prepare("INSERT INTO singers(name, created_at, updated_at) VALUES (?, ?, ?)").run('Singer A', '2026-01-01', '2026-01-01');
 db.prepare("INSERT INTO songs(title, artist, bpm, time_signature, original_key, intro, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run('Song', 'Artist', 120, '4/4', 'D', 'D-G', '2026-01-01', '2026-01-01');
+db.prepare('INSERT INTO song_lyrics(song_id, lyrics) VALUES (1, ?)').run('Amazing grace\nHow sweet the sound');
+if (db.prepare('SELECT lyrics FROM song_lyrics WHERE song_id = 1').get().lyrics !== 'Amazing grace\nHow sweet the sound') {
+  fail('song_lyrics did not store the lyric text');
+}
+let duplicateLyricsBlocked = false;
+try {
+  db.prepare('INSERT INTO song_lyrics(song_id, lyrics) VALUES (1, ?)').run('Duplicate');
+} catch {
+  duplicateLyricsBlocked = true;
+}
+if (!duplicateLyricsBlocked) fail('song_lyrics did not enforce one row per song');
 
 let rows = db.prepare(`SELECT sg.id, ssk.assigned_key FROM singers sg LEFT JOIN song_singer_keys ssk ON ssk.singer_id = sg.id AND ssk.song_id = ? WHERE sg.archived_at IS NULL`).all(1);
 if (rows.length !== 1 || rows[0].assigned_key != null) fail('LEFT JOIN did not return an unassigned active singer slot');
@@ -134,6 +145,7 @@ db.prepare('DELETE FROM songs WHERE id = ?').run(1);
 if (count('SELECT COUNT(*) AS count FROM song_singer_keys') !== 0) fail('Song delete did not cascade assignments');
 if (count('SELECT COUNT(*) AS count FROM legacy_current_keys') !== 0) fail('Song delete did not cascade legacy staging');
 if (count('SELECT COUNT(*) AS count FROM lineup_songs') !== 0) fail('Song delete did not cascade lineup associations');
+if (count('SELECT COUNT(*) AS count FROM song_lyrics') !== 0) fail('Song delete did not cascade lyrics');
 
 const singerColumns = db.prepare('PRAGMA table_info(singers)').all();
 if (!singerColumns.some((column) => column.name === 'photo_path')) {
@@ -151,6 +163,7 @@ console.log('- transpose_value defaults to 0 and enforces -12..12');
 console.log('- archive removes active slot only');
 console.log('- singer DELETE RESTRICT');
 console.log('- song delete cascades assignments and staging');
+console.log('- one-to-one lyrics table stores text and cascades with its song');
 console.log('- singer photo_path is nullable and stores relative paths');
 console.log('- lineup mode rules, date/song uniqueness, and effective-key resolution');
 console.log('- deleting lineups or songs preserves permanent data');

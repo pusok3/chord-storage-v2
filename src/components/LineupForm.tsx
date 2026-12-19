@@ -43,6 +43,7 @@ import type { Singer, SongSummary } from '@/db/types';
 import type { KeyName } from '@/domain/music/notes';
 import { formatLongDate, nextAvailableSundayDateString } from '@/lib/dates';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useApp } from '@/state/AppProvider';
 
 type FormSong = {
   songId: number;
@@ -92,6 +93,8 @@ export function LineupForm({
   startWithSongPicker?: boolean;
 }) {
   const { colors, spacing, typography, radii } = useTheme();
+  const { appMode } = useApp();
+  const hideKeys = appMode === 'singer';
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
   const [date, setDate] = useState<string | null>(initial?.date ?? null);
@@ -166,11 +169,13 @@ export function LineupForm({
 
   const missingKeyCount = useMemo(
     () =>
-      songs.filter((song) => {
-        const leaderId = effectiveLeaderId(song);
-        return leaderId != null && keys[song.songId]?.[leaderId] == null;
-      }).length,
-    [effectiveLeaderId, keys, songs],
+      hideKeys
+        ? 0
+        : songs.filter((song) => {
+            const leaderId = effectiveLeaderId(song);
+            return leaderId != null && keys[song.songId]?.[leaderId] == null;
+          }).length,
+    [effectiveLeaderId, hideKeys, keys, songs],
   );
 
   const ready =
@@ -187,6 +192,7 @@ export function LineupForm({
   }, [leadershipMode, singleLeaderId, songs]);
 
   useEffect(() => {
+    if (hideKeys) return;
     let cancelled = false;
     const songIds = songIdsKey ? songIdsKey.split(',').map(Number) : [];
     const leaderIds = leaderIdsKey ? leaderIdsKey.split(',').map(Number) : [];
@@ -202,7 +208,7 @@ export function LineupForm({
     return () => {
       cancelled = true;
     };
-  }, [keyVersion, leaderIdsKey, songIdsKey]);
+  }, [hideKeys, keyVersion, leaderIdsKey, songIdsKey]);
 
   const switchMode = (next: LeadershipMode) => {
     if (next === leadershipMode) return;
@@ -479,8 +485,9 @@ export function LineupForm({
 
           {activeSingers.length === 0 ? (
             <InlineNotice tone="warning" icon="warning-outline">
-              No singers are available. Add a singer in Singers, then come back to finish this
-              lineup.
+              {hideKeys
+                ? 'No singers are available yet. Pull the latest data in Settings, then come back to finish this lineup.'
+                : 'No singers are available. Add a singer in Singers, then come back to finish this lineup.'}
             </InlineNotice>
           ) : null}
         </View>
@@ -595,7 +602,8 @@ export function LineupForm({
                         {song.title}
                       </Text>
                       <Text style={[typography.small, { color: colors.textMuted }]}>
-                        {song.artist || 'Unknown artist'} · Original {song.originalKey}
+                        {song.artist || 'Unknown artist'}
+                        {hideKeys ? '' : ` · Original ${song.originalKey}`}
                       </Text>
                     </View>
                     <View style={[styles.orderButtons, { gap: 2 }]}>
@@ -655,7 +663,9 @@ export function LineupForm({
                             },
                           ]}>
                           {missingLeader
-                            ? 'The singer’s saved key will be used.'
+                            ? hideKeys
+                              ? 'Choose a singer for this song.'
+                              : 'The singer’s saved key will be used.'
                             : 'Tap to change singer'}
                         </Text>
                       </Pressable>
@@ -675,7 +685,7 @@ export function LineupForm({
                       </View>
                     )}
 
-                    {missingLeader ? null : missingKey ? (
+                    {hideKeys ? null : missingLeader ? null : missingKey ? (
                       <View style={{ alignItems: 'flex-end', gap: 4 }}>
                         <Text style={[typography.small, { color: colors.danger }]}>
                           No saved key
@@ -742,8 +752,9 @@ export function LineupForm({
         </View>
 
         <Text style={[typography.small, { color: colors.textSubtle }]}>
-          Songs and saved singer keys stay the same. This lineup only keeps the date, order, and
-          who leads each song.
+          {hideKeys
+            ? 'Songs stay the same. This lineup only keeps the date, order, and who leads each song.'
+            : 'Songs and saved singer keys stay the same. This lineup only keeps the date, order, and who leads each song.'}
         </Text>
 
         {onRequestDelete ? (
@@ -782,11 +793,13 @@ export function LineupForm({
         visible={songPickerOpen}
         songs={songOptions}
         existingIds={new Set(songs.map((song) => song.songId))}
+        hideKeyInfo={hideKeys}
         onAdd={addSongs}
         onClose={() => setSongPickerOpen(false)}
       />
 
-      <KeyPickerSheet
+      {hideKeys ? null : (
+        <KeyPickerSheet
         visible={keyTarget != null}
         title={`${keyTarget?.songTitle ?? 'Song'} · ${keyTarget?.leaderName ?? 'Singer'}`}
         selected={
@@ -798,7 +811,8 @@ export function LineupForm({
           if (key) assignKey(key);
         }}
         onClose={() => setKeyTarget(null)}
-      />
+        />
+      )}
     </KeyboardAvoidingView>
   );
 }

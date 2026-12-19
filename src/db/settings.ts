@@ -1,4 +1,5 @@
 import { getDatabase } from '@/db/client';
+import { APP_MODE_KEY, parseAppMode, type AppMode } from '@/domain/appMode';
 import type { ThemeMode } from '@/theme/tokens';
 
 const THEME_KEY = 'theme_mode';
@@ -32,6 +33,14 @@ export async function getThemeMode(): Promise<ThemeMode> {
 
 export async function setThemeMode(mode: ThemeMode): Promise<void> {
   await setSetting(THEME_KEY, mode);
+}
+
+export async function getAppMode(): Promise<AppMode | null> {
+  return parseAppMode(await getSetting(APP_MODE_KEY));
+}
+
+export async function setAppMode(mode: AppMode): Promise<void> {
+  await setSetting(APP_MODE_KEY, mode);
 }
 
 export async function getActiveSingerId(): Promise<number | null> {

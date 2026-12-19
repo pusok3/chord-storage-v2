@@ -254,8 +254,9 @@ checks whether the APK named by the manifest exists. It never prints the API key
 - **Google Drive API key is configured and verified** in `.env.release.local`; the production
   APK bundle contains the key and the in-app check successfully listed the folder and read
   `latest.json`.
-- The official folder serves the uploaded `com.pusok3.chordstorage` 3.8.25 (58) release. The APK
-  and matching latest.json were uploaded and verified in order.
-- No publishing OAuth/service-account credentials were present, so no upload was performed.
+- The official folder serves the uploaded `com.pusok3.chordstorage` 3.9.0 (59) release. The APK
+  and matching latest.json were uploaded and verified in order (SHA-256
+  `e86022cbaa3b69f78bc95af7a024491f233ccaf73ebe0c4a89c64ceb56fd3a32`).
+- Publishing OAuth credentials are configured in `.env.release.local` for the release command.
 - A production-signing keystore was not added or changed; the existing debug-signing setup is
   preserved.

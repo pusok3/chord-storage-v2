@@ -44,6 +44,7 @@ example
 
 # release credentials
 .env.release.local
+.toolchain/
 release-credentials/
 service-account*.json
 google-service-account*.json

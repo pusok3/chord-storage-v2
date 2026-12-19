@@ -72,4 +72,28 @@ describe('creator patch payloads', () => {
       }),
     ).toThrow();
   });
+
+  it('keeps optional lyrics in new patches and accepts older patches without them', () => {
+    const withLyrics = parseCreatorPatch({
+      format: CREATOR_PATCH_FORMAT,
+      version: 1,
+      patch: 4,
+      operation: 'upsert',
+      song: { ...song, lyrics: 'Amazing grace\nHow sweet the sound' },
+      singers: [],
+      assignments: [],
+    });
+    expect(withLyrics.song.lyrics).toBe('Amazing grace\nHow sweet the sound');
+
+    const older = parseCreatorPatch({
+      format: CREATOR_PATCH_FORMAT,
+      version: 1,
+      patch: 3,
+      operation: 'upsert',
+      song,
+      singers: [],
+      assignments: [],
+    });
+    expect(older.song.lyrics).toBeUndefined();
+  });
 });

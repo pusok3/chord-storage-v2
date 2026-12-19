@@ -21,6 +21,7 @@ import { listSongSummaries, type SongSort } from '@/db/songs';
 import type { SongSummary } from '@/db/types';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useApp } from '@/state/AppProvider';
 
 const SORTS: { value: SongSort; label: string }[] = [
   { value: 'lineup', label: 'Lineup' },
@@ -31,6 +32,8 @@ const SORTS: { value: SongSort; label: string }[] = [
 
 export default function LibraryScreen() {
   const { colors, spacing, typography, radii } = useTheme();
+  const { appMode } = useApp();
+  const singerMode = appMode === 'singer';
   const insets = useSafeAreaInsets();
   const [songs, setSongs] = useState<SongSummary[]>([]);
   const [query, setQuery] = useState('');
@@ -93,12 +96,13 @@ export default function LibraryScreen() {
         keyCaption="Original key"
         creatorPatchNumber={item.creatorPatchNumber}
         creatorLocallyEdited={item.creatorLocallyEdited}
+        showKey={!singerMode}
         onPress={() =>
           router.push({ pathname: '/song/[id]', params: { id: String(item.id) } })
         }
       />
     ),
-    [],
+    [singerMode],
   );
 
   const header = (
@@ -250,7 +254,9 @@ export default function LibraryScreen() {
                   ? 'Try a different title or artist.'
                   : sort === 'lineup'
                     ? 'Songs added to an upcoming dated lineup appear here.'
-                    : 'Add your first song or import your legacy Chord Storage library from Settings.'
+                    : singerMode
+                      ? 'Add the lyrics for your first song.'
+                      : 'Add your first song or import your legacy Chord Storage library from Settings.'
               }
               icon="search-outline"
               action={
@@ -267,15 +273,17 @@ export default function LibraryScreen() {
                         Add a song
                       </Text>
                     </Pressable>
-                    <Pressable onPress={() => router.push('/import')}>
-                      <Text
-                        style={[
-                          typography.small,
-                          { color: colors.accent, fontWeight: '600' },
-                        ]}>
-                        Import legacy library
-                      </Text>
-                    </Pressable>
+                    {singerMode ? null : (
+                      <Pressable onPress={() => router.push('/import')}>
+                        <Text
+                          style={[
+                            typography.small,
+                            { color: colors.accent, fontWeight: '600' },
+                          ]}>
+                          Import legacy library
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 ) : undefined
               }

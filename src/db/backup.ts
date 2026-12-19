@@ -123,6 +123,11 @@ export async function createFullBackup(appVersion: string): Promise<BackupDocume
       ),
     ]);
 
+  const lyricRows = await db.getAllAsync<{ song_id: number; lyrics: string }>(
+    'SELECT song_id, lyrics FROM song_lyrics',
+  );
+  const lyricsBySong = new Map(lyricRows.map((row) => [row.song_id, row.lyrics]));
+
   const data: BackupData = {
     songs: songs.map(
       (row): BackupSong => ({
@@ -140,6 +145,7 @@ export async function createFullBackup(appVersion: string): Promise<BackupDocume
         instrumental: row.instrumental,
         bridge: row.bridge,
         outro: row.outro,
+        lyrics: lyricsBySong.get(row.id) ?? '',
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       }),
@@ -451,6 +457,14 @@ export async function restoreSelectedBackup(document: BackupDocument): Promise<{
         );
         songIdMap.set(song.id, song.id);
         updatedSongs += 1;
+        if (typeof song.lyrics === 'string') {
+          await db.runAsync(
+            `INSERT INTO song_lyrics(song_id, lyrics) VALUES (?, ?)
+             ON CONFLICT(song_id) DO UPDATE SET lyrics = excluded.lyrics`,
+            song.id,
+            song.lyrics,
+          );
+        }
       } else {
         await db.runAsync(
           `INSERT INTO songs(
@@ -477,6 +491,13 @@ export async function restoreSelectedBackup(document: BackupDocument): Promise<{
         );
         songIdMap.set(song.id, song.id);
         addedSongs += 1;
+        if (typeof song.lyrics === 'string') {
+          await db.runAsync(
+            'INSERT INTO song_lyrics(song_id, lyrics) VALUES (?, ?)',
+            song.id,
+            song.lyrics,
+          );
+        }
       }
     }
 
@@ -617,6 +638,7 @@ export async function restoreFullBackup(document: BackupDocument): Promise<void>
     await db.execAsync('DELETE FROM song_singer_keys');
     await db.execAsync('DELETE FROM legacy_current_keys');
     await db.execAsync('DELETE FROM import_batches');
+    await db.execAsync('DELETE FROM song_lyrics');
     await db.execAsync('DELETE FROM songs');
     await db.execAsync('DELETE FROM singers');
     await db.execAsync('DELETE FROM app_settings');
@@ -670,6 +692,13 @@ export async function restoreFullBackup(document: BackupDocument): Promise<void>
         song.createdAt,
         song.updatedAt,
       );
+      if (typeof song.lyrics === 'string') {
+        await db.runAsync(
+          'INSERT INTO song_lyrics(song_id, lyrics) VALUES (?, ?)',
+          song.id,
+          song.lyrics,
+        );
+      }
     }
 
     for (const legacy of data.legacyCurrentKeys) {

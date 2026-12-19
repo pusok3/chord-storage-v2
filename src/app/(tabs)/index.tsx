@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LineupCard } from '@/components/LineupCard';
 import { LineupChordView } from '@/components/LineupChordView';
+import { LineupLyricsView } from '@/components/LineupLyricsView';
 import { useToast } from '@/components/ToastProvider';
 import { EmptyState, KeyPickerSheet, PrimaryButton, Screen } from '@/components/ui';
 import { assignSingerKey, updateSongTranspose } from '@/db/songs';
@@ -25,6 +26,7 @@ import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { todayDateString } from '@/lib/dates';
 import type { KeyName } from '@/domain/music/notes';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useApp } from '@/state/AppProvider';
 
 type KeyTarget = {
   songId: number;
@@ -36,6 +38,8 @@ type KeyTarget = {
 
 export default function LineupsScreen() {
   const { colors, spacing, typography, radii } = useTheme();
+  const { appMode } = useApp();
+  const singerMode = appMode === 'singer';
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
   const [lineups, setLineups] = useState<Lineup[]>([]);
@@ -227,6 +231,7 @@ export default function LineupsScreen() {
           renderItem={({ item }) => (
             <LineupCard
               lineup={item}
+              hideKeyInfo={singerMode}
               expanded={expandedLineupIds.has(item.id)}
               onToggle={() => toggleLineup(item.id)}
               onOpenSong={(song) =>
@@ -246,7 +251,11 @@ export default function LineupsScreen() {
             <View style={{ paddingHorizontal: spacing.lg }}>
               <EmptyState
                 title="No lineups yet"
-                body="Create a dated plan, choose who leads, and the saved singer key will appear on every song. Your songs and singer keys stay in the library."
+                body={
+                  singerMode
+                    ? 'Create a dated plan and choose who leads. Open a song from the lineup to read its lyrics.'
+                    : 'Create a dated plan, choose who leads, and the saved singer key will appear on every song. Your songs and singer keys stay in the library.'
+                }
                 icon="calendar-outline"
                 action={emptyAction}
               />
@@ -293,6 +302,13 @@ export default function LineupsScreen() {
 
 
       {selectedLineup && selectedSong ? (
+        singerMode ? (
+          <LineupLyricsView
+            lineup={selectedLineup}
+            song={selectedSong}
+            onBack={() => setOpenSong(null)}
+          />
+        ) : (
         <LineupChordView
           lineup={selectedLineup}
           song={selectedSong}
@@ -328,6 +344,7 @@ export default function LineupsScreen() {
             }
           }}
         />
+        )
       ) : null}
 
       <KeyPickerSheet

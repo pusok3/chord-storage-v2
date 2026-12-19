@@ -4,10 +4,13 @@ import { Tabs } from 'expo-router';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function TabsLayout() {
   const { colors, radii } = useTheme();
+  const { appMode } = useApp();
+  const showMusicianTabs = appMode !== 'singer';
   const insets = useSafeAreaInsets();
   const barHeight = 58 + insets.bottom;
 
@@ -87,6 +90,7 @@ export default function TabsLayout() {
         name="singers"
         options={{
           title: 'Singers',
+          href: showMusicianTabs ? undefined : null,
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? 'people' : 'people-outline'}
@@ -100,6 +104,7 @@ export default function TabsLayout() {
         name="tuner"
         options={{
           title: 'Tuner',
+          href: showMusicianTabs ? undefined : null,
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={focused ? 'mic' : 'mic-outline'}

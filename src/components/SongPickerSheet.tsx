@@ -21,6 +21,7 @@ export function SongPickerSheet(props: {
   existingIds: Set<number>;
   title?: string;
   subtitle?: string;
+  hideKeyInfo?: boolean;
   onAdd: (songIds: number[]) => void;
   onClose: () => void;
 }) {
@@ -33,6 +34,7 @@ function SongPickerContent({
   existingIds,
   title = 'Add songs',
   subtitle = 'Pick from your library for this lineup.',
+  hideKeyInfo = false,
   onAdd,
   onClose,
 }: {
@@ -41,6 +43,7 @@ function SongPickerContent({
   existingIds: Set<number>;
   title?: string;
   subtitle?: string;
+  hideKeyInfo?: boolean;
   onAdd: (songIds: number[]) => void;
   onClose: () => void;
 }) {
@@ -171,7 +174,9 @@ function SongPickerContent({
                       {item.artist || 'Unknown artist'}
                     </Text>
                   </View>
-                  <KeyBadge value={item.originalKey} label="Original" />
+                  {hideKeyInfo ? null : (
+                    <KeyBadge value={item.originalKey} label="Original" />
+                  )}
                   <View
                     style={[
                       styles.check,

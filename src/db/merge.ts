@@ -205,6 +205,14 @@ export async function mergeBackup(
         );
         updatedSongs += 1;
         writableSongIds.add(song.id);
+        if (typeof song.lyrics === 'string') {
+          await db.runAsync(
+            `INSERT INTO song_lyrics(song_id, lyrics) VALUES (?, ?)
+             ON CONFLICT(song_id) DO UPDATE SET lyrics = excluded.lyrics`,
+            song.id,
+            song.lyrics,
+          );
+        }
       } else {
         await db.runAsync(
           `INSERT INTO songs(
@@ -231,6 +239,13 @@ export async function mergeBackup(
         );
         addedSongs += 1;
         writableSongIds.add(song.id);
+        if (typeof song.lyrics === 'string') {
+          await db.runAsync(
+            'INSERT INTO song_lyrics(song_id, lyrics) VALUES (?, ?)',
+            song.id,
+            song.lyrics,
+          );
+        }
       }
     }
 

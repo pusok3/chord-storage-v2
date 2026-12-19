@@ -19,6 +19,8 @@ export type BackupSong = {
   instrumental: string;
   bridge: string;
   outro: string;
+  /** Optional one-to-one lyrics. Older exports do not contain this field. */
+  lyrics?: string;
   /** Legacy export-only fields; no longer stored in the database. */
   isHome?: boolean;
   homeAddedAt?: string | null;
@@ -217,6 +219,9 @@ export function validateBackupData(data: BackupData): void {
     }
     if (song.timeSignature != null && typeof song.timeSignature !== 'string') {
       throw new Error(`Invalid time signature for song ${song.id}.`);
+    }
+    if (song.lyrics != null && typeof song.lyrics !== 'string') {
+      throw new Error(`Invalid lyrics for song ${song.id}.`);
     }
     if (song.homeAddedAt != null && typeof song.homeAddedAt !== 'string') {
       throw new Error(`Invalid Lineup timestamp for song ${song.id}.`);

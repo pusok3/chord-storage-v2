@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 
 const schema = await import('../src/db/schema.ts');
-if (schema.SCHEMA_VERSION !== 5) {
-  throw new Error(`Expected schema version 5, got ${schema.SCHEMA_VERSION}`);
+if (schema.SCHEMA_VERSION !== 6) {
+  throw new Error(`Expected schema version 6, got ${schema.SCHEMA_VERSION}`);
 }
 
 const allKeys = "'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'";
@@ -16,7 +16,11 @@ v1Sql = v1Sql.replace(
   /CREATE TABLE IF NOT EXISTS lineups \([\s\S]*?CREATE INDEX IF NOT EXISTS idx_lineup_songs_leader\s+ON lineup_songs\(song_leader_id\);\n/,
   '',
 );
-if (v1Sql.includes('photo_path') || v1Sql.includes('lineup_songs')) {
+v1Sql = v1Sql.replace(
+  /\nCREATE TABLE IF NOT EXISTS song_lyrics \([\s\S]*?\);\n/,
+  '\n',
+);
+if (v1Sql.includes('photo_path') || v1Sql.includes('lineup_songs') || v1Sql.includes('song_lyrics')) {
   throw new Error('Could not construct a v1 schema');
 }
 
@@ -40,9 +44,14 @@ db.exec(schema.MIGRATION_3_TO_4_SQL);
 db.exec('PRAGMA user_version = 4;');
 db.exec(schema.MIGRATION_4_TO_5_SQL);
 db.exec('PRAGMA user_version = 5;');
+if (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'song_lyrics'").get()) {
+  throw new Error('song_lyrics existed before schema v6 migration');
+}
+db.exec(schema.MIGRATION_5_TO_6_SQL);
+db.exec('PRAGMA user_version = 6;');
 
 const version = db.prepare('PRAGMA user_version').get().user_version;
-if (version !== 5) throw new Error('Migration did not set schema version 5');
+if (version !== 6) throw new Error('Migration did not set schema version 6');
 
 const columns = db.prepare('PRAGMA table_info(singers)').all();
 if (!columns.some((column) => column.name === 'photo_path')) {
@@ -102,6 +111,14 @@ for (const table of ['creator_sync_tags', 'creator_song_map', 'creator_singer_ma
     throw new Error(`Migration did not create ${table}`);
   }
 }
+if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'song_lyrics'").get()) {
+  throw new Error('Migration did not create song_lyrics');
+}
+db.prepare('INSERT INTO song_lyrics(song_id, lyrics) VALUES (1, ?)').run('Line one\nLine two');
+if (db.prepare('SELECT lyrics FROM song_lyrics WHERE song_id = 1').get().lyrics !== 'Line one\nLine two') {
+  throw new Error('Migrated song_lyrics could not store lyrics');
+}
+db.prepare('DELETE FROM song_lyrics WHERE song_id = 1').run();
 
 // A dated lineup can now be created against the migrated data.
 const lineup = db.prepare(

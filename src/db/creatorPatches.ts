@@ -20,6 +20,31 @@ export async function setAppliedCreatorPatch(patch: number): Promise<void> {
   await setSetting(CREATOR_PATCH_LOCAL_KEY, String(patch));
 }
 
+/**
+ * Called only after the creator patch upload has fully succeeded. The local
+ * song becomes creator-verified immediately and the local data version moves
+ * to that patch, so the creator never has to pull their own upload.
+ */
+export async function markCreatorPatchUploaded(
+  songId: number,
+  patchNumber: number,
+): Promise<void> {
+  const db = await getDatabase();
+  const now = nowIso();
+  await db.runAsync(
+    `INSERT INTO creator_sync_tags(song_id, patch_number, synced_at, locally_edited)
+     VALUES (?, ?, ?, 0)
+     ON CONFLICT(song_id) DO UPDATE SET
+       patch_number = excluded.patch_number,
+       synced_at = excluded.synced_at,
+       locally_edited = 0`,
+    songId,
+    patchNumber,
+    now,
+  );
+  await setAppliedCreatorPatch(patchNumber);
+}
+
 export async function getCreatorTag(songId: number): Promise<CreatorTag | null> {
   const db = await getDatabase();
   const row = await db.getFirstAsync<{
@@ -180,6 +205,15 @@ export async function applyCreatorPatch(
       creatorSongId,
       localSongId,
     );
+
+    if (typeof patch.song.lyrics === 'string') {
+      await db.runAsync(
+        `INSERT INTO song_lyrics(song_id, lyrics) VALUES (?, ?)
+         ON CONFLICT(song_id) DO UPDATE SET lyrics = excluded.lyrics`,
+        localSongId,
+        patch.song.lyrics,
+      );
+    }
 
     const singerIdByCreator = new Map<number, number>();
     for (const singer of patch.singers) {

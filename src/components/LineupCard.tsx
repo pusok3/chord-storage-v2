@@ -13,6 +13,7 @@ export function LineupCard({
   onOpenSong,
   onAddSong,
   onEdit,
+  hideKeyInfo = false,
 }: {
   lineup: Lineup;
   expanded: boolean;
@@ -20,18 +21,24 @@ export function LineupCard({
   onOpenSong: (song: LineupSong) => void;
   onAddSong: () => void;
   onEdit: () => void;
+  hideKeyInfo?: boolean;
 }) {
   const { colors, spacing, typography, radii } = useTheme();
   const isSingle = lineup.mode === 'single';
   const singleLeader = lineup.singleLeader;
   const archivedCount = lineup.leaders.filter((leader) => leader.archived).length;
-  const missingTotal = lineup.missingLeaderCount + lineup.missingKeyCount;
+  const missingTotal = hideKeyInfo
+    ? lineup.missingLeaderCount
+    : lineup.missingLeaderCount + lineup.missingKeyCount;
+  const isReady = hideKeyInfo
+    ? lineup.songs.length > 0 && lineup.missingLeaderCount === 0
+    : lineup.ready;
   const statusLabel = !lineup.songs.length
     ? 'No songs yet'
-    : lineup.ready
+    : isReady
       ? 'Ready'
       : `${missingTotal} to finish`;
-  const statusColor = lineup.ready
+  const statusColor = isReady
     ? colors.success
     : missingTotal
       ? colors.secondary
@@ -160,6 +167,7 @@ export function LineupCard({
                 song={song}
                 index={index}
                 showLeader={!isSingle}
+                hideKeyInfo={hideKeyInfo}
                 onOpen={() => onOpenSong(song)}
               />
             ))
@@ -195,11 +203,13 @@ function SongRow({
   song,
   index,
   showLeader,
+  hideKeyInfo,
   onOpen,
 }: {
   song: LineupSong;
   index: number;
   showLeader: boolean;
+  hideKeyInfo: boolean;
   onOpen: () => void;
 }) {
   const { colors, spacing, typography, radii } = useTheme();
@@ -212,9 +222,13 @@ function SongRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${song.title} by ${song.artist || 'Unknown artist'}. ${
-        missingLeader ? 'No singer.' : `Key ${keyLabel}.`
-      } Open chords.`}
+      accessibilityLabel={
+        hideKeyInfo
+          ? `${song.title} by ${song.artist || 'Unknown artist'}. Open lyrics.`
+          : `${song.title} by ${song.artist || 'Unknown artist'}. ${
+              missingLeader ? 'No singer.' : `Key ${keyLabel}.`
+            } Open chords.`
+      }
       onPress={onOpen}
       style={({ pressed }) => [
         styles.songRow,
@@ -255,7 +269,7 @@ function SongRow({
           </View>
         ) : null}
       </View>
-      {missingLeader ? (
+      {hideKeyInfo ? null : missingLeader ? (
         <Text style={[typography.caption, { color: colors.textMuted }]}>—</Text>
       ) : (
         <View

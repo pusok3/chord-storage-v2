@@ -3,6 +3,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { strToU8 } from 'fflate';
 
 import { getCreatorModeEnabled } from '@/db/dataSync';
+import { getSongLyrics } from '@/db/lyrics';
+import { markCreatorPatchUploaded } from '@/db/creatorPatches';
 import { getSong, listSongSingerRows } from '@/db/songs';
 import {
   CREATOR_PATCH_FORMAT,
@@ -187,6 +189,7 @@ export async function syncCreatorPatchAfterSave(
     const patchNumber = latestPatch + 1;
     const song = await getSong(songId);
     if (!song) throw new Error('The saved song could not be loaded for the creator patch.');
+    const lyrics = await getSongLyrics(songId);
     const rows = await listSongSingerRows(songId);
     const singerRows = [...rows.active, ...rows.archived].filter(
       (row) => row.assignedKey != null,
@@ -222,6 +225,7 @@ export async function syncCreatorPatchAfterSave(
         instrumental: song.instrumental,
         bridge: song.bridge,
         outro: song.outro,
+        lyrics,
         createdAt: song.createdAt,
         updatedAt: song.updatedAt,
       },
@@ -240,6 +244,10 @@ export async function syncCreatorPatchAfterSave(
       updatedAt: new Date().toISOString(),
     };
     await uploadJson(token, folderId, CREATOR_PATCH_LATEST_FILE, latest);
+    // A creator's own save is already the newest patch. Tag the song locally
+    // and advance the applied patch number so a Pull is not needed to see
+    // the verified check next to their own work.
+    await markCreatorPatchUploaded(songId, patchNumber);
     return { patch: patchNumber };
   });
   queue = job.catch(() => undefined);

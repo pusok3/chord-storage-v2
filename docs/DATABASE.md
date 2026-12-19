@@ -2,8 +2,8 @@
 
 SQLite database: `chord-storage.db` (WAL, foreign keys ON, synchronous NORMAL).
 
-Schema version: **4**. Schema v4 adds the permanent per-song transpose value. Versions 2.2–3.0
-were UI/semantic updates without schema changes.
+Schema version: **6**. Schema v6 adds one-to-one lyrics storage (`song_lyrics`). Schema v5 adds
+creator-sync tags and ID maps, and v4 adds the permanent per-song transpose value.
 
 ## Permanent data
 
@@ -34,9 +34,17 @@ the only source of a lineup's effective key.
 
 ### app_settings
 
-Theme mode and legacy active-singer ID. The legacy `active_singer_id` value is retained for backup
+Theme mode, the chosen role (`app_mode`: `musician` or `singer`; absent until first chosen), and
+legacy active-singer ID. The legacy `active_singer_id` value is retained for backup
 compatibility but is no longer exposed as a manual selection. Derived active status comes from
 lineups.
+
+### song_lyrics
+
+`song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE` and `lyrics TEXT NOT NULL`.
+One optional row per song; absence means no lyrics. Lyrics are intentionally kept out of `songs`
+so chord/list queries never load large lyric text. Export writes `lyrics` onto each song in the
+backup document; older exports without it are accepted.
 
 ## Dated lineups
 
@@ -88,6 +96,9 @@ multiple mode. A singer can therefore be active for one song and not another.
 
 - v1 → v2: `ALTER TABLE singers ADD COLUMN photo_path TEXT;`
 - v2 → v3: create `lineups` and `lineup_songs`.
+- v3 → v4: add `songs.transpose_value`.
+- v4 → v5: drop the legacy Home columns and create the creator-sync tag/map tables.
+- v5 → v6: create `song_lyrics`.
 
 Both steps run in one transaction when an old database is opened; old Home rows are preserved and
 no dates are invented. Version 2.2 does not alter these tables.

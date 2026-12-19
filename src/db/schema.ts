@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'chord-storage.db';
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 // Added in schema v2 for optional singer profile pictures.
 export const MIGRATION_1_TO_2_SQL = `
@@ -81,6 +81,15 @@ CREATE INDEX IF NOT EXISTS idx_creator_tags_local
   ON creator_sync_tags(locally_edited);
 `;
 
+// Schema v6 adds a one-to-one lyrics table. Lyrics are kept out of the songs
+// table so chord/list screens never read the large text they do not need.
+export const MIGRATION_5_TO_6_SQL = `
+CREATE TABLE IF NOT EXISTS song_lyrics (
+  song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+  lyrics TEXT NOT NULL
+);
+`;
+
 export const SHARP_KEY_SQL_LIST = `'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'`;
 
 export const CREATE_SCHEMA_SQL = `
@@ -107,6 +116,11 @@ CREATE INDEX IF NOT EXISTS idx_songs_title
   ON songs(title COLLATE NOCASE, artist COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_songs_updated
   ON songs(updated_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS song_lyrics (
+  song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+  lyrics TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS singers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

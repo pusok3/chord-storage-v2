@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 
 import { SongForm, type SongFormAssignments, type SongFormValues } from '@/components/SongForm';
+import { SingerSongNewScreen } from '@/components/SingerScreens';
 import { Screen } from '@/components/ui';
 import { createSong } from '@/db/songs';
 import type { SingerKeyChoice } from '@/db/songs';
@@ -14,6 +15,12 @@ import { goBackOrHome } from '@/lib/navigation';
 import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
 
 export default function AddSongScreen() {
+  const { appMode } = useApp();
+  if (appMode === 'singer') return <SingerSongNewScreen />;
+  return <MusicianAddSongScreen />;
+}
+
+function MusicianAddSongScreen() {
   const { activeSingers } = useApp();
   const goBack = useCallback(() => goBackOrHome(), []);
   const [saving, setSaving] = useState(false);

@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { ChordChart } from '@/components/ChordChart';
+import { SingerSongDetailScreen } from '@/components/SingerScreens';
 import { SlidingTabs } from '@/components/SlidingTabs';
 import { SingerAvatar } from '@/components/SingerAvatar';
 import { useToast } from '@/components/ToastProvider';
@@ -43,6 +44,7 @@ import { normalizeTimeSignature } from '@/domain/song/timeSignature';
 import { useTheme } from '@/theme/ThemeProvider';
 import { goBackOrHome } from '@/lib/navigation';
 import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
+import { useApp } from '@/state/AppProvider';
 
 const SECTION_DEFS = [
   { key: 'intro', label: 'Intro' },
@@ -55,6 +57,12 @@ const SECTION_DEFS = [
 ] as const;
 
 export default function SongDetailScreen() {
+  const { appMode } = useApp();
+  if (appMode === 'singer') return <SingerSongDetailScreen />;
+  return <MusicianSongDetailScreen />;
+}
+
+function MusicianSongDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const songId = Number(id);
   const { colors, spacing, typography, radii } = useTheme();
@@ -149,7 +157,6 @@ export default function SongDetailScreen() {
   const setSingerKey = async (singer: SingerKeyRow, key: KeyName) => {
     try {
       await assignSingerKey(song.id, singer.singerId, key);
-      await load();
       try {
         const synced = await syncCreatorPatchAfterSave(
           Constants.expoConfig?.version ?? '3.8.6',
@@ -169,6 +176,7 @@ export default function SongDetailScreen() {
           'error',
         );
       }
+      await load();
     } catch (assignError) {
       showToast(assignError instanceof Error ? assignError.message : String(assignError), 'error');
     }
@@ -178,7 +186,6 @@ export default function SongDetailScreen() {
     try {
       await clearSingerKey(song.id, singer.singerId);
       setPendingClear(null);
-      await load();
       try {
         const synced = await syncCreatorPatchAfterSave(
           Constants.expoConfig?.version ?? '3.8.6',
@@ -198,6 +205,7 @@ export default function SongDetailScreen() {
           'error',
         );
       }
+      await load();
     } catch (clearError) {
       showToast(clearError instanceof Error ? clearError.message : String(clearError), 'error');
     }

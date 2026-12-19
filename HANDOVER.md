@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.8.25 handover
+# Chord Storage V2 — 3.9.0 handover
 
 ## Deliverable
 
@@ -7,15 +7,51 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.8.25** (versionCode **58**)
-- **APK:** `dist/chord-storage-3.8.25-arm64.apk`
-- **SHA-256:** `c702ac973e310c1b101ebe5799989b418862d41ec4b0f2ecf910cb3ed6780a4c`
-- **Schema:** v4 (unchanged)
-- **Tests:** 70 / 15 suites
+- **Version:** **3.9.0** (versionCode **59**)
+- **APK:** `dist/chord-storage-3.9.0-arm64.apk`
+- **SHA-256:** `e86022cbaa3b69f78bc95af7a024491f233ccaf73ebe0c4a89c64ceb56fd3a32`
+- **Schema:** v6 (`song_lyrics`)
+- **Tests:** 87 / 20 suites
 
 ```bash
-adb install -r dist/chord-storage-3.8.25-arm64.apk
+adb install -r dist/chord-storage-3.9.0-arm64.apk
 ```
+
+## 3.9.0 Musician & Singer roles, lyrics, creator self-verification
+
+- First launch (when `app_settings.app_mode` is unset) shows a role chooser with two cards:
+  **Musician** and **Singer**, then Continue. **Settings → Your role → Change my role** opens the
+  same chooser in an animated sheet, with the current role preselected and a disabled
+  “Keep current role” button. Switching updates the tabs immediately and survives restart.
+- **Musician** keeps the existing five-tab chord/key/lineup/tuner experience.
+- **Singer** shows only Lineups, Library, and Settings.
+- Singer lineups hide key columns/pills, key prompts, missing-key status, and the key picker in
+  new/edit lineup and song picker. Leader selection and lineup editing still work.
+- Singer lineups open `LineupLyricsView`: a full-screen lyrics reader with a fixed teal reading
+  line, the line crossing it highlighted, and Auto → Slow → Medium → Stop scrolling. It has no
+  Previous/Next song controls; back returns to the lineup.
+- Singer Library uses the normal search/sort/add flow but song cards have no key badge. The song
+  screen shows lyrics only, and the add/edit forms accept title, artist, and lyrics (no BPM,
+  time signature, original key, chord sections, or singer keys).
+- Singer Settings: Appearance, Creator & Data, App Updates, Your role, Library data (Import data,
+  Export data, Reset Data — no Import legacy CSV), About. Focused Chord View and Reference are
+  hidden. About copy is role-specific.
+- Schema v6 adds `song_lyrics(song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+  lyrics TEXT NOT NULL)`. It is a one-to-one side table, so chord/list queries never load lyrics.
+  Lyrics save with song, title and artist only; song `updated_at` advances.
+- Backup documents carry an optional `lyrics` field on each song (old exports accepted). Full
+  restore, merge import, selected-song restore, export subset, and reset all handle lyrics.
+- Creator patches carry optional `lyrics` (older patches leave existing lyrics untouched).
+- After a creator's own patch upload succeeds, `markCreatorPatchUploaded` writes the
+  `creator_sync_tags` row with `locally_edited = 0` and sets `creator_patch_last_applied` to that
+  patch. The creator sees the live teal verified check straight away and the Pull screen reports
+  up to date without downloading their own patch. Failed uploads keep the existing amber state.
+- 87 tests / 20 suites, TypeScript, ESLint, schema check, v1→v6 migration check pass.
+- Emulator validation: role chooser card selection; Singer 3-tab layout; add lyrics song
+  (Amazing Grace); singer library hides keys; create lineup with no key UI and “Everything is set”;
+  lineup song opens lyric reader with reading line/highlight; Auto/Slow scroll moved the text and
+  advanced the highlight; switch role modal changed settings and restored 5 tabs for Musician;
+  restart kept the Singer role and showed 3 tabs; Musician song detail still reads normally.
 
 ## New: in-app APK updates
 

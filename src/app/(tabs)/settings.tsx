@@ -4,8 +4,16 @@ import { useCallback, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { CreatorModeSheet } from '@/components/CreatorModeSheet';
+import { AnimatedPopup } from '@/components/AnimatedPopup';
 import { ResetDataSheet } from '@/components/ResetDataSheet';
-import { ConfirmDialog, Screen, SectionLabel } from '@/components/ui';
+import { RoleChoiceCards } from '@/components/RoleChooser';
+import {
+  ConfirmDialog,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+  SectionLabel,
+} from '@/components/ui';
 import { useToast } from '@/components/ToastProvider';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { countSongs } from '@/db/songs';
@@ -17,7 +25,9 @@ import {
 } from '@/db/chordPreferences';
 import { useApp } from '@/state/AppProvider';
 import { useTheme } from '@/theme/ThemeProvider';
+import { appModeLabel, type AppMode } from '@/domain/appMode';
 import type { ThemeMode } from '@/theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type SettingsRowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -36,7 +46,9 @@ const THEME_LABEL: Record<ThemeMode, string> = {
 
 export default function SettingsScreen() {
   const { colors, spacing, typography, radii } = useTheme();
-  const { themeMode, reloadSession, refreshRoster } = useApp();
+  const insets = useSafeAreaInsets();
+  const { themeMode, appMode, selectAppMode, reloadSession, refreshRoster } = useApp();
+  const singerMode = appMode === 'singer';
   const { showToast } = useToast();
   const [songCount, setSongCount] = useState<number | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -46,6 +58,9 @@ export default function SettingsScreen() {
   const [singerCount, setSingerCount] = useState<number | null>(null);
   const [bassMode, setBassMode] = useState(false);
   const [hideBassNotes, setHideBassNotes] = useState(false);
+  const [roleSheetOpen, setRoleSheetOpen] = useState(false);
+  const [roleDraft, setRoleDraft] = useState<AppMode>(appMode ?? 'musician');
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   useHardwareBack(() => {
     router.navigate('/');
@@ -98,6 +113,28 @@ export default function SettingsScreen() {
     }
   };
 
+  const openRoleChooser = () => {
+    setRoleDraft(appMode ?? 'musician');
+    setRoleSheetOpen(true);
+  };
+
+  const saveRoleChoice = async () => {
+    if (!appMode || roleDraft === appMode) {
+      setRoleSheetOpen(false);
+      return;
+    }
+    setSwitchingRole(true);
+    try {
+      await selectAppMode(roleDraft);
+      setRoleSheetOpen(false);
+      showToast(`Switched to ${appModeLabel(roleDraft)} view.`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), 'error');
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
+
   return (
     <Screen>
       <ScrollView
@@ -107,7 +144,9 @@ export default function SettingsScreen() {
           gap: spacing.lg,
         }}>
         <View style={{ paddingTop: 8, gap: 4 }}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>APP & DATA</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>
+            APP &amp; DATA{singerMode ? ' · SINGER' : ''}
+          </Text>
           <Text style={[typography.display, { color: colors.text }]}>Settings</Text>
         </View>
 
@@ -128,17 +167,21 @@ export default function SettingsScreen() {
                 CURRENT LIBRARY
               </Text>
               <Text style={[typography.heading, { color: colors.text }]}>
-                {songCount == null ? '—' : `${songCount} songs`}
+                {songCount == null
+                  ? '—'
+                  : `${songCount} ${songCount === 1 ? 'song' : 'songs'}`}
               </Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[typography.caption, { color: colors.textSubtle }]}>
-                TOTAL SINGERS
-              </Text>
-              <Text style={[typography.heading, { color: colors.text }]}>
-                {singerCount == null ? '—' : singerCount}
-              </Text>
-            </View>
+            {singerMode ? null : (
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.caption, { color: colors.textSubtle }]}>
+                  TOTAL SINGERS
+                </Text>
+                <Text style={[typography.heading, { color: colors.text }]}>
+                  {singerCount == null ? '—' : singerCount}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -152,27 +195,29 @@ export default function SettingsScreen() {
           />
         </View>
 
-        <View style={{ gap: spacing.sm }}>
-          <SectionLabel>Focused Chord View</SectionLabel>
-          <SettingsSwitchRow
-            icon="musical-notes-outline"
-            title="Bass mode"
-            subtitle="Highlight only the bass note in over chords"
-            value={bassMode}
-            onValueChange={changeBassMode}
-          />
-          <SettingsSwitchRow
-            icon="eye-off-outline"
-            title="Hide bass notes"
-            subtitle="Hide the note after the slash in over chords"
-            value={hideBassNotes}
-            onValueChange={changeHideBassNotes}
-          />
-          <Text style={[typography.small, { color: colors.textSubtle, paddingHorizontal: 4 }]}>
-            Applies only when a song is opened from a lineup date. The two options are mutually
-            exclusive.
-          </Text>
-        </View>
+        {singerMode ? null : (
+          <View style={{ gap: spacing.sm }}>
+            <SectionLabel>Focused Chord View</SectionLabel>
+            <SettingsSwitchRow
+              icon="musical-notes-outline"
+              title="Bass mode"
+              subtitle="Highlight only the bass note in over chords"
+              value={bassMode}
+              onValueChange={changeBassMode}
+            />
+            <SettingsSwitchRow
+              icon="eye-off-outline"
+              title="Hide bass notes"
+              subtitle="Hide the note after the slash in over chords"
+              value={hideBassNotes}
+              onValueChange={changeHideBassNotes}
+            />
+            <Text style={[typography.small, { color: colors.textSubtle, paddingHorizontal: 4 }]}>
+              Applies only when a song is opened from a lineup date. The two options are mutually
+              exclusive.
+            </Text>
+          </View>
+        )}
 
         <View style={{ gap: spacing.sm }}>
           <SectionLabel>Creator & Data</SectionLabel>
@@ -210,6 +255,16 @@ export default function SettingsScreen() {
         ) : null}
 
         <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Your role</SectionLabel>
+          <SettingsRow
+            icon="swap-horizontal-outline"
+            title="Change my role"
+            subtitle={`You're using the ${appModeLabel(appMode ?? 'musician')} view. Tap to switch.`}
+            onPress={openRoleChooser}
+          />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
           <SectionLabel>Library data</SectionLabel>
           <SettingsRow
             icon="cloud-download-outline"
@@ -223,12 +278,14 @@ export default function SettingsScreen() {
             subtitle="Save or share songs from your library"
             onPress={() => router.push('/export')}
           />
-          <SettingsRow
-            icon="document-text-outline"
-            title="Import legacy CSV"
-            subtitle="Bring in songs from the old app"
-            onPress={() => router.push('/import')}
-          />
+          {singerMode ? null : (
+            <SettingsRow
+              icon="document-text-outline"
+              title="Import legacy CSV"
+              subtitle="Bring in songs from the old app"
+              onPress={() => router.push('/import')}
+            />
+          )}
           <SettingsRow
             icon="trash-outline"
             title="Reset Data"
@@ -238,15 +295,17 @@ export default function SettingsScreen() {
           />
         </View>
 
-        <View style={{ gap: spacing.sm }}>
-          <SectionLabel>Reference</SectionLabel>
-          <SettingsRow
-            icon="book-outline"
-            title="Music Theory"
-            subtitle="Diatonic chords for all twelve major keys"
-            onPress={() => router.push('/music-theory' as Href)}
-          />
-        </View>
+        {singerMode ? null : (
+          <View style={{ gap: spacing.sm }}>
+            <SectionLabel>Reference</SectionLabel>
+            <SettingsRow
+              icon="book-outline"
+              title="Music Theory"
+              subtitle="Diatonic chords for all twelve major keys"
+              onPress={() => router.push('/music-theory' as Href)}
+            />
+          </View>
+        )}
 
         <View style={{ gap: spacing.sm }}>
           <SectionLabel>About</SectionLabel>
@@ -262,7 +321,9 @@ export default function SettingsScreen() {
             ]}>
             <Text style={[typography.bodyStrong, { color: colors.text }]}>Chord Storage V2</Text>
             <Text style={[typography.small, { color: colors.textMuted }]}>
-              Chord library and singer-key manager for the{' '}
+              {singerMode
+                ? 'Lyrics library and lineup planner for the '
+                : 'Chord library and singer-key manager for the '}
               <Text style={{ fontStyle: 'italic' }}>
                 WISDOM Villa Esmeralda worship team
               </Text>
@@ -305,6 +366,63 @@ export default function SettingsScreen() {
           router.replace('/');
         }}
       />
+
+      <AnimatedPopup
+        visible={roleSheetOpen}
+        onClose={() => setRoleSheetOpen(false)}
+        backdropColor={colors.overlay}
+        panelStyle={[
+          styles.roleSheet,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            borderTopLeftRadius: radii.xl,
+            borderTopRightRadius: radii.xl,
+            paddingTop: spacing.xl,
+            paddingHorizontal: spacing.xl,
+            paddingBottom: Math.max(insets.bottom, spacing.lg),
+          },
+        ]}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <Text style={[typography.caption, { color: colors.accent, letterSpacing: 1 }]}>
+                YOUR ROLE
+              </Text>
+              <Text style={[typography.heading, { color: colors.text }]}>
+                Choose your role
+              </Text>
+              <Text style={[typography.small, { color: colors.textMuted, lineHeight: 19 }]}>
+                This changes the tabs and tools you see. Your saved songs stay on this device.
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close role picker"
+              hitSlop={8}
+              onPress={() => setRoleSheetOpen(false)}>
+              <Ionicons name="close" size={24} color={colors.text} />
+            </Pressable>
+          </View>
+          <RoleChoiceCards value={roleDraft} onChange={setRoleDraft} />
+          <View style={{ gap: spacing.sm }}>
+            <PrimaryButton
+              label={
+                roleDraft === appMode
+                  ? 'Keep current role'
+                  : `Switch to ${appModeLabel(roleDraft)}`
+              }
+              onPress={saveRoleChoice}
+              disabled={roleDraft === appMode || switchingRole}
+              loading={switchingRole}
+              icon="checkmark"
+            />
+            <SecondaryButton label="Cancel" onPress={() => setRoleSheetOpen(false)} />
+          </View>
+        </ScrollView>
+      </AnimatedPopup>
     </Screen>
   );
 }
@@ -436,5 +554,10 @@ const styles = StyleSheet.create({
   },
   aboutCard: {
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  roleSheet: {
+    width: '100%',
+    maxHeight: '92%',
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

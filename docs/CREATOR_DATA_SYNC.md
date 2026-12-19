@@ -48,6 +48,16 @@ detail says “Creator patch #N · edited locally.” The next creator patch for
 song clears the local-edited state. The tag is provenance, not a guarantee that the local text is
 byte-identical to the creator's.
 
+## Creator's own saves
+
+A successful creator save now tags that song as **Creator verified** locally and sets the local
+applied patch to the new patch number. The creator does not need to Pull their own upload to see
+the teal check, and their data version will not report the patch as pending.
+
+Patches also carry an optional `lyrics` string (new in 3.9.0). Older patches without the field
+leave existing lyrics untouched. Pulling a patch with lyrics writes them to `song_lyrics`; the
+creator's own lyrics-only edits are uploaded the same way when Creator mode is on.
+
 ## Scope and limitations
 
 - Patches are generated on creator song create/edit and song-detail key changes.

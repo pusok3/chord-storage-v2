@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { SongForm, type SongFormValues } from '@/components/SongForm';
+import { SingerSongEditScreen } from '@/components/SingerScreens';
 import { useToast } from '@/components/ToastProvider';
 import {
   ConfirmDialog,
@@ -22,6 +23,12 @@ import { goBackOrHome } from '@/lib/navigation';
 import { syncCreatorPatchAfterSave } from '@/lib/creatorPatchSync';
 
 export default function EditSongScreen() {
+  const { appMode } = useApp();
+  if (appMode === 'singer') return <SingerSongEditScreen />;
+  return <MusicianEditSongScreen />;
+}
+
+function MusicianEditSongScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useCallback(() => goBackOrHome(), []);
   const [saving, setSaving] = useState(false);

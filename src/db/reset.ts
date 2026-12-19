@@ -7,6 +7,7 @@ const TABLES = [
   'song_singer_keys',
   'legacy_current_keys',
   'import_batches',
+  'song_lyrics',
   'songs',
   'singers',
   'app_settings',

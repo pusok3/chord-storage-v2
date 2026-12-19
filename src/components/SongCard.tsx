@@ -13,6 +13,7 @@ export type SongCardProps = {
   creatorLocallyEdited?: boolean;
   missingAssignment?: boolean;
   missingName?: string | null;
+  showKey?: boolean;
   onPress: () => void;
   trailing?: React.ReactNode;
 };
@@ -26,6 +27,7 @@ export function SongCard({
   creatorLocallyEdited = false,
   missingAssignment = false,
   missingName = null,
+  showKey = true,
   onPress,
   trailing,
 }: SongCardProps) {
@@ -33,7 +35,9 @@ export function SongCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}, ${keyCaption} ${keyValue}${creatorPatchNumber ? `, creator verified${creatorLocallyEdited ? ', edited locally' : ''}` : ''}`}
+      accessibilityLabel={`${title}${artist ? ` by ${artist}` : ''}${
+        showKey ? `, ${keyCaption} ${keyValue}` : ''
+      }${creatorPatchNumber ? `, creator verified${creatorLocallyEdited ? ', edited locally' : ''}` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -65,21 +69,25 @@ export function SongCard({
       </View>
 
       <View style={styles.bottomRow}>
-        <View style={{ gap: 3 }}>
-          <KeyBadge
-            value={keyValue}
-            muted={missingAssignment}
-            label={missingAssignment ? 'Original key' : keyCaption}
-          />
-          {missingAssignment ? (
-            <View style={styles.missingRow}>
-              <View style={[styles.dot, { backgroundColor: colors.danger }]} />
-              <Text style={[typography.small, { color: colors.danger }]}>
-                No key saved for {missingName ?? 'this singer'}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        {showKey ? (
+          <View style={{ gap: 3 }}>
+            <KeyBadge
+              value={keyValue}
+              muted={missingAssignment}
+              label={missingAssignment ? 'Original key' : keyCaption}
+            />
+            {missingAssignment ? (
+              <View style={styles.missingRow}>
+                <View style={[styles.dot, { backgroundColor: colors.danger }]} />
+                <Text style={[typography.small, { color: colors.danger }]}>
+                  No key saved for {missingName ?? 'this singer'}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
         <View style={styles.rightMeta}>
           {creatorPatchNumber ? (
             <Ionicons

@@ -8,10 +8,14 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { Image, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
+import { RoleChoiceCards } from '@/components/RoleChooser';
+import { PrimaryButton, Screen } from '@/components/ui';
 import { getDatabase } from '@/db/client';
 import {
+  getAppMode,
+  setAppMode as persistAppMode,
   getThemeMode,
   setThemeMode as persistThemeMode,
 } from '@/db/settings';
@@ -20,15 +24,18 @@ import {
   listReferencedSingerPhotoPaths,
 } from '@/db/singers';
 import type { Singer } from '@/db/types';
+import type { AppMode } from '@/domain/appMode';
 import { ThemeMode, darkColors, lightColors, spacing } from '@/theme/tokens';
 import { cleanupOrphanedSingerPhotos } from '@/lib/singerPhotos';
-import { ThemeProvider } from '@/theme/ThemeProvider';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 type AppContextValue = {
   themeMode: ThemeMode;
+  appMode: AppMode | null;
   /** Available, non-archived singer profiles. Lineup activity is derived separately. */
   activeSingers: Singer[];
   selectThemeMode: (mode: ThemeMode) => Promise<void>;
+  selectAppMode: (mode: AppMode) => Promise<void>;
   refreshRoster: () => Promise<void>;
   reloadSession: () => Promise<void>;
   rosterVersion: number;
@@ -42,6 +49,7 @@ type BootState =
   | {
       status: 'ready';
       themeMode: ThemeMode;
+      appMode: AppMode | null;
       activeSingers: Singer[];
     };
 
@@ -61,8 +69,9 @@ export function AppProvider({ children }: PropsWithChildren) {
       };
       try {
         await getDatabase();
-        const [themeMode, singers] = await Promise.all([
+        const [themeMode, appMode, singers] = await Promise.all([
           getThemeMode(),
+          getAppMode(),
           listActiveSingers(),
         ]);
         await waitForBrand();
@@ -70,6 +79,7 @@ export function AppProvider({ children }: PropsWithChildren) {
         setBoot({
           status: 'ready',
           themeMode,
+          appMode,
           activeSingers: singers,
         });
         // File cleanup is best-effort and never blocks first paint.
@@ -104,6 +114,13 @@ export function AppProvider({ children }: PropsWithChildren) {
     await persistThemeMode(mode);
   }, []);
 
+  const selectAppMode = useCallback(async (mode: AppMode) => {
+    setBoot((current) =>
+      current.status === 'ready' ? { ...current, appMode: mode } : current,
+    );
+    await persistAppMode(mode);
+  }, []);
+
   const refreshRoster = useCallback(async () => {
     const singers = await listActiveSingers();
     setBoot((current) =>
@@ -113,13 +130,15 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const reloadSession = useCallback(async () => {
-    const [themeMode, singers] = await Promise.all([
+    const [themeMode, appMode, singers] = await Promise.all([
       getThemeMode(),
+      getAppMode(),
       listActiveSingers(),
     ]);
     setBoot({
       status: 'ready',
       themeMode,
+      appMode,
       activeSingers: singers,
     });
     setRosterVersion((version) => version + 1);
@@ -138,13 +157,15 @@ export function AppProvider({ children }: PropsWithChildren) {
       <AppContext.Provider
         value={{
           themeMode: boot.themeMode,
+          appMode: boot.appMode,
           activeSingers: boot.activeSingers,
           selectThemeMode,
+          selectAppMode,
           refreshRoster,
           reloadSession,
           rosterVersion,
         }}>
-        {children}
+        {boot.appMode == null ? <RoleOnboardingScreen /> : children}
       </AppContext.Provider>
     </ThemeProvider>
   );
@@ -154,6 +175,60 @@ export function useApp(): AppContextValue {
   const context = useContext(AppContext);
   if (!context) throw new Error('useApp must be used inside AppProvider.');
   return context;
+}
+
+function RoleOnboardingScreen() {
+  const { colors, spacing, typography } = useTheme();
+  const { selectAppMode } = useApp();
+  const [selected, setSelected] = useState<AppMode | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const confirm = async () => {
+    if (!selected || saving) return;
+    setSaving(true);
+    try {
+      await selectAppMode(selected);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen edges={['top', 'bottom']}>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          padding: spacing.xl,
+          gap: spacing.xl,
+        }}>
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[typography.caption, { color: colors.accent, letterSpacing: 1.2 }]}>
+            ONE QUICK STEP
+          </Text>
+          <Text style={[typography.display, { color: colors.text }]}>Choose your role</Text>
+          <Text style={[typography.body, { color: colors.textMuted, lineHeight: 23 }]}>
+            How will you use Chord Storage V2? Pick the view that matches what you do.
+          </Text>
+        </View>
+
+        <RoleChoiceCards value={selected} onChange={setSelected} />
+
+        <View style={{ gap: spacing.sm }}>
+          <PrimaryButton
+            label="Continue"
+            icon="checkmark"
+            onPress={confirm}
+            disabled={!selected || saving}
+            loading={saving}
+          />
+          <Text style={[typography.small, { color: colors.textSubtle, textAlign: 'center' }]}>
+            You can change this later in Settings.
+          </Text>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
 }
 
 function BootLoadingScreen() {
