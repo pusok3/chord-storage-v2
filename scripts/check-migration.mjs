@@ -135,9 +135,10 @@ if (db.prepare('SELECT COUNT(*) AS count FROM songs').get().count !== 1) {
 }
 
 console.log('MIGRATION CHECK PASSED');
-console.log('- v1 database upgrades through v2, v3, v4, and v5 in place');
+console.log('- v1 database upgrades through v2, v3, v4, v5, and v6 in place');
 console.log('- singers, archive state, assignments, and settings preserved');
 console.log('- photo_path nullable and accepts a relative path');
 console.log('- dated lineups can be created safely');
 console.log('- permanent songs and creator-sync tables survive migration');
 console.log('- transpose_value is added and legacy Home columns are removed');
+console.log('- song_lyrics is created and stores text');
