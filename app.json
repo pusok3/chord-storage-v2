@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Chord Storage V2",
+    "name": "Worship Team",
     "slug": "chord-storage",
-    "version": "3.9.2",
+    "version": "3.9.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "chordstorage",
@@ -20,7 +20,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 61,
+      "versionCode": 62,
       "permissions": [
         "CAMERA",
         "REQUEST_INSTALL_PACKAGES"
@@ -49,7 +49,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow Chord Storage V2 to use the microphone for the guitar tuner.",
+          "microphonePermission": "Allow Worship Team to use the microphone for the guitar tuner.",
           "recordAudioAndroid": true
         }
       ],
@@ -58,8 +58,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Chord Storage V2 to choose a singer profile picture.",
-          "cameraPermission": "Allow Chord Storage V2 to take singer profile pictures."
+          "photosPermission": "Allow Worship Team to choose a singer profile picture.",
+          "cameraPermission": "Allow Worship Team to take singer profile pictures."
         }
       ]
     ],

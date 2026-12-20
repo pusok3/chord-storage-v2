@@ -1,8 +1,8 @@
-# Chord Storage V2 Privacy Policy
+# Worship Team Privacy Policy
 
 **Effective date:** December 20, 2026
 
-Chord Storage V2 (Android package `com.pusok3.chordstorage`) is an offline-first chord
+Worship Team (Android package `com.pusok3.chordstorage`) is an offline-first chord
 library, lyric library, lineup planner, singer manager, and tuner for a worship team. This
 policy explains what information the app stores, when information leaves the device, and
 how you can remove it.

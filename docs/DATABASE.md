@@ -2,10 +2,10 @@
 
 SQLite database: `chord-storage.db` (WAL, foreign keys ON, synchronous NORMAL).
 
-Schema version: **7**. Schema v7 scopes creator verification tags by role (`creator_sync_tags.role`)
-and seeds default photo paths for starter singers. Schema v6 adds one-to-one lyrics storage
-(`song_lyrics`); v5 adds creator-sync tags and ID maps; v4 adds the permanent per-song transpose
-value.
+Schema version: **8**. Schema v8 clears singer archive state (archiving is removed). Schema v7
+scopes creator verification tags by role (`creator_sync_tags.role`) and seeds default photo paths
+for starter singers. Schema v6 adds one-to-one lyrics storage (`song_lyrics`); v5 adds
+creator-sync tags and ID maps; v4 adds the permanent per-song transpose value.
 
 ## Permanent data
 
@@ -21,9 +21,9 @@ v3→v4 adds the column with a 0 default without touching existing values.
 
 ### singers
 
-Globally unique names, archive state, and optional relative `photo_path`. Non-archived singers are
-available for new key assignments and lineups; archived singers remain available for history and
-restoration.
+Globally unique names and optional relative `photo_path`. Singer archiving was removed in 3.9.3;
+the legacy `archived_at` column remains in the table for backup compatibility and is cleared by
+the v7→v8 migration. All singers are available for key assignments and lineups.
 
 **Starter singers:** when the database has no singer rows, the app creates **Ate Pam, Chin,
 Jhoanah, Princess, Jun, Jonathan, Nicole, and Godwin** on open. It does not overwrite or add to an
@@ -95,7 +95,7 @@ A singer is **active** only while referenced by at least one saved lineup:
 - multiple mode: any `lineup_songs.song_leader_id` in that lineup.
 
 There is no manual active-singer write path in the UI. Settings shows the **total number of singer
-profiles** (active and archived); lineup-derived active status only controls the ACTIVE tags.
+profiles**; lineup-derived active status only controls the ACTIVE tags.
 
 For a single song, the ACTIVE badge in Song Details/Edit Song comes from:
 `lineup_songs` for that song, using the lineup leader in single mode or the per-song leader in
@@ -110,6 +110,7 @@ multiple mode. A singer can therefore be active for one song and not another.
 - v5 → v6: create `song_lyrics`.
 - v6 → v7: rebuild `creator_sync_tags` with role-scoped keys and seed default photo paths for the
   eight starter singers.
+- v7 → v8: clear all `singers.archived_at` values (singer archiving removed).
 
 Both steps run in one transaction when an old database is opened; old Home rows are preserved and
 no dates are invented. Version 2.2 does not alter these tables.

@@ -140,7 +140,7 @@ export function parseBackupDocument(text: string): BackupDocument {
   if (!parsed || typeof parsed !== 'object') throw new Error('Invalid export file.');
   const document = parsed as Partial<BackupDocument>;
   if (document.format !== BACKUP_FORMAT) {
-    throw new Error('This is not a Chord Storage V2 export file.');
+    throw new Error('This is not a Worship Team export file.');
   }
   if (![1, 2, 3, BACKUP_VERSION].includes(document.version ?? 0)) {
     throw new Error(`Unsupported export version ${String(document.version)}.`);

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,14 +14,11 @@ import {
 } from 'react-native';
 
 import { SingerAvatar } from '@/components/SingerAvatar';
-import { SlidingTabs } from '@/components/SlidingTabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from '@/components/ToastProvider';
 import {
-  ConfirmDialog,
   EmptyState,
   IconButton,
-  InlineNotice,
   ModalFormShell,
   PrimaryButton,
   Screen,
@@ -29,12 +26,10 @@ import {
   TextField,
 } from '@/components/ui';
 import {
-  archiveSinger,
   countSingerAssignments,
   createSinger,
   listSingers,
   renameSinger,
-  restoreSinger,
   updateSingerPhotoPath,
 } from '@/db/singers';
 import type { Singer } from '@/db/types';
@@ -61,17 +56,16 @@ export default function SingersScreen() {
     return true;
   });
   const { showToast } = useToast();
-  const { refreshRoster } = useApp();
+  const { refreshRoster, appMode } = useApp();
+  const singerMode = appMode === 'singer';
   const [singers, setSingers] = useState<Singer[]>([]);
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [lineupSingerIds, setLineupSingerIds] = useState<Set<number>>(() => new Set());
-  const [tab, setTab] = useState<'active' | 'archived'>('active');
   const [loading, setLoading] = useState(true);
   const [editor, setEditor] = useState<EditorState>(null);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [archiveTarget, setArchiveTarget] = useState<Singer | null>(null);
   const [photoTarget, setPhotoTarget] = useState<Singer | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -97,14 +91,6 @@ export default function SingersScreen() {
     useCallback(() => {
       load();
     }, [load]),
-  );
-
-  const filtered = useMemo(
-    () =>
-      singers.filter((singer) =>
-        tab === 'active' ? singer.archivedAt == null : singer.archivedAt != null,
-      ),
-    [singers, tab],
   );
 
   const openAdd = () => {
@@ -194,7 +180,9 @@ export default function SingersScreen() {
     if (!photoTarget) return;
     Alert.alert(
       `Remove ${photoTarget.name}'s picture?`,
-      'The singer and every saved key stay the same.',
+      singerMode
+        ? 'The singer profile stays the same.'
+        : 'The singer and every saved key stay the same.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Remove picture', style: 'destructive', onPress: removePhoto },
@@ -212,7 +200,11 @@ export default function SingersScreen() {
     try {
       if (editor?.type === 'rename') {
         await renameSinger(editor.singer.id, name);
-        showToast("Singer renamed. This singer's saved keys were kept.");
+        showToast(
+          singerMode
+            ? 'Singer renamed.'
+            : "Singer renamed. This singer's saved keys were kept.",
+        );
       } else {
         await createSinger(name);
         showToast('Singer added.');
@@ -227,34 +219,10 @@ export default function SingersScreen() {
     }
   };
 
-  const confirmArchive = async () => {
-    if (!archiveTarget) return;
-    try {
-      await archiveSinger(archiveTarget.id);
-      await refreshRoster();
-      await load();
-      setArchiveTarget(null);
-      showToast('Singer archived. Their saved keys were kept.');
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error), 'error');
-    }
-  };
-
-  const handleRestore = async (singer: Singer) => {
-    try {
-      await restoreSinger(singer.id);
-      await refreshRoster();
-      await load();
-      showToast('Singer restored with their saved keys.');
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error), 'error');
-    }
-  };
-
   return (
     <Screen>
       <FlatList
-        data={filtered}
+        data={singers}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -282,7 +250,9 @@ export default function SingersScreen() {
                 <Text style={[typography.caption, { color: colors.textMuted }]}>WORSHIP LEADERS</Text>
                 <Text style={[typography.display, { color: colors.text }]}>Singers</Text>
                 <Text style={[typography.small, { color: colors.textMuted }]}>
-                  Worship leaders and the keys they carry.
+                  {singerMode
+                    ? `${singers.length} ${singers.length === 1 ? 'singer' : 'singers'} total`
+                    : 'Worship leaders and the keys they carry.'}
                 </Text>
               </View>
               <Pressable
@@ -299,33 +269,12 @@ export default function SingersScreen() {
                 <Ionicons name="add" size={22} color={colors.onPrimary} />
               </Pressable>
             </View>
-            <SlidingTabs
-              options={[
-                {
-                  value: 'active',
-                  label: `Roster (${singers.filter((s) => s.archivedAt == null).length})`,
-                },
-                {
-                  value: 'archived',
-                  label: `Archived (${singers.filter((s) => s.archivedAt != null).length})`,
-                },
-              ]}
-              value={tab}
-              onChange={setTab}
-            />
-            {tab === 'archived' ? (
-              <InlineNotice icon="information-circle-outline">
-                Singers are archived, never permanently deleted. Their saved keys and lineup
-                history stay intact, and you can restore them anytime. Tap a picture to change it.
-              </InlineNotice>
-            ) : null}
           </View>
         }
         renderItem={({ item }) => {
           const count = counts[item.id] ?? 0;
-          const archived = item.archivedAt != null;
           const isOnLineup = lineupSingerIds.has(item.id);
-          const isActiveSinger = !archived && isOnLineup;
+          const isActiveSinger = isOnLineup;
           return (
             <View
               style={[
@@ -371,54 +320,19 @@ export default function SingersScreen() {
                       </Text>
                     </View>
                   ) : null}
-                  {archived ? (
-                    <View
-                      style={[
-                        styles.activePill,
-                        { backgroundColor: colors.surfaceMuted, borderRadius: 999 },
-                      ]}>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>
-                        ARCHIVED
-                      </Text>
-                    </View>
-                  ) : null}
                 </View>
-                <Text style={[typography.small, { color: colors.textMuted }]}>
-                  {count} song {count === 1 ? 'key' : 'keys'}
-                </Text>
+                {singerMode ? null : (
+                  <Text style={[typography.small, { color: colors.textMuted }]}>
+                    {count} song {count === 1 ? 'key' : 'keys'}
+                  </Text>
+                )}
               </View>
 
-              {archived ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                  <IconButton
-                    name="pencil-outline"
-                    accessibilityLabel={`Rename archived singer ${item.name}`}
-                    onPress={() => openRename(item)}
-                  />
-                  <Pressable
-                    onPress={() => handleRestore(item)}
-                    style={[
-                      styles.textAction,
-                      { borderColor: colors.borderStrong, borderRadius: radii.sm },
-                    ]}>
-                    <Ionicons name="refresh-outline" size={15} color={colors.accent} />
-                    <Text style={[typography.small, { color: colors.accent }]}>Restore</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                  <IconButton
-                    name="pencil-outline"
-                    accessibilityLabel={`Rename ${item.name}`}
-                    onPress={() => openRename(item)}
-                  />
-                  <IconButton
-                    name="archive-outline"
-                    accessibilityLabel={`Archive ${item.name}`}
-                    onPress={() => setArchiveTarget(item)}
-                  />
-                </View>
-              )}
+              <IconButton
+                name="pencil-outline"
+                accessibilityLabel={`Rename ${item.name}`}
+                onPress={() => openRename(item)}
+              />
             </View>
           );
         }}
@@ -429,18 +343,14 @@ export default function SingersScreen() {
             </View>
           ) : (
             <EmptyState
-              title={tab === 'active' ? 'No singers yet' : 'No archived singers'}
+              title="No singers yet"
               body={
-                tab === 'active'
-                  ? 'Add worship leaders and keep each person’s saved keys with them.'
-                  : 'Archived singers appear here with their preserved assignments.'
+                singerMode
+                  ? 'Add the people who sing on your worship team.'
+                  : 'Add worship leaders and keep each person’s saved keys with them.'
               }
               icon="people-outline"
-              action={
-                tab === 'active' ? (
-                  <PrimaryButton label="Add singer" icon="add" onPress={openAdd} />
-                ) : undefined
-              }
+              action={<PrimaryButton label="Add singer" icon="add" onPress={openAdd} />}
             />
           )
         }
@@ -475,8 +385,12 @@ export default function SingersScreen() {
         />
         <Text style={[typography.small, { color: colors.textMuted }]}>
           {editor?.type === 'rename'
-            ? "Changing this name won't remove this singer's saved keys."
-            : 'This singer will keep their own saved keys for every song.'}
+            ? singerMode
+              ? 'Changing this name updates how the singer appears in the app.'
+              : "Changing this name won't remove this singer's saved keys."
+            : singerMode
+              ? 'Add this singer to your worship team.'
+              : 'This singer will keep their own saved keys for every song.'}
         </Text>
       </ModalFormShell>
 
@@ -544,16 +458,6 @@ export default function SingersScreen() {
         </View>
       </ModalFormShell>
 
-      <ConfirmDialog
-        visible={archiveTarget != null}
-        title={`Archive ${archiveTarget?.name ?? 'singer'}?`}
-        message={`This hides ${
-          archiveTarget?.name ?? 'the singer'
-        } from your active singers. Their saved keys stay the same, and you can restore them later.`}
-        confirmLabel="Archive singer"
-        onCancel={() => setArchiveTarget(null)}
-        onConfirm={confirmArchive}
-      />
     </Screen>
   );
 }

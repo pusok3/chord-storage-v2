@@ -2,7 +2,7 @@
 
 ## Legacy CSV format
 
-Chord Storage V2 imports the legacy Chord Storage CSV format (22 columns, headerless). CSV export
+Worship Team imports the legacy Chord Storage CSV format (22 columns, headerless). CSV export
 from the app has been removed; use the full ZIP backup for round-tripping current data.
 
 ```

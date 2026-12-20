@@ -81,7 +81,7 @@ export function MusicTheoryContent() {
       })}
 
       <Text style={[typography.small, { color: colors.textSubtle }]}>
-        Sharp spellings are canonical throughout Chord Storage V2. A sharp key can represent the
+        Sharp spellings are canonical throughout Worship Team. A sharp key can represent the
         same pitch collection as its flat enharmonic equivalent.
       </Text>
     </>

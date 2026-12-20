@@ -1,12 +1,13 @@
-# Chord Storage V2
+# Worship Team
 
 A fast, offline-first chord library, dated lineup planner, worship-leader manager, and guitar tuner
-for Android. Built with React Native, Expo, TypeScript, Expo Router, and Expo SQLite.
+for Android, formerly named Chord Storage V2. Built with React Native, Expo, TypeScript, Expo
+Router, and Expo SQLite.
 
 ## Current release
 
-- Version **3.9.2** (Android versionCode 61)
-- Installable APK: `dist/chord-storage-3.9.2-arm64.apk`
+- Version **3.9.3** (Android versionCode 62)
+- Installable APK: `dist/chord-storage-3.9.3-arm64.apk`
 - Application ID: `com.pusok3.chordstorage`
 - New app icon, adaptive icon, splash, and favicon from the supplied asset set.
 
@@ -23,11 +24,11 @@ Cool turquoise-teal on predominantly neutral light and charcoal surfaces. See
   displayed chords. The key picker highlights the current singer key. Previous/Next sit at the end
   of the chart. Auto-scroll remains.
 - **Library** — Lineup-first sort strip; Recent default.
-- **Singers** — camera or gallery pictures; plain-language profile help.
+- **Singers** — a plain roster for both roles with add, rename, and profile pictures; no archiving.
 - **Tuner** — offset/tuning row removed; direction icon beside Tune up/Tune down; “play a note”
   wording.
 - **New lineup** — first Sunday after today selected by default; “Single Song Lead” / “Multiple Song Leads”; muted unfinished-info card; assigned keys remain tappable for changes.
-- **Settings** — Legacy keys first, then Import data, Export data, and Import legacy CSV last.
+- **Settings** — shared section order for both roles (see Roles and lyrics below).
 - **Navigation** — icon-only tabs. Selected and held tabs use the same soft teal area; no circular
   ripple.
 
@@ -37,7 +38,9 @@ Cool turquoise-teal on predominantly neutral light and charcoal surfaces. See
   **Singer**. The choice is stored in `app_settings.app_mode` and switching it changes the visible
   tabs and tools immediately.
 - **Musician** keeps the existing chord, singer-key, lineup, and tuner views.
-- **Singer** shows Lineups, Library, and Settings. Lineup songs open a lyrics reader with a fixed
+- **Singer** shows Lineups, Library, Singers, and Settings. The Singers screen for Singer shows
+  the simple roster with total singer counts only (no per-singer song-key counts). Settings shows
+  Current Library and Total Singers counts. Lineup songs open a lyrics reader with a fixed
   reading line, an active-line highlight, and Slow → Medium → Stop auto-scroll. Previous / `N of M
   songs` / Next controls sit at the bottom, like the musician reader. Auto resumes from the current
   scroll position, and dragging during auto-scroll pauses and then resumes immediately from the
@@ -59,9 +62,18 @@ Cool turquoise-teal on predominantly neutral light and charcoal surfaces. See
   Musician mode, and a singer creator song only in Singer mode.
 - The eight starter singers now have bundled default profile pictures. Existing installs receive
   them for starter singers with no photo; Reset Data also restores the eight pictures.
-- Singer Settings sections are ordered **Appearance**, **Updates** (Pull Latest Song Patches,
-  App Updates), **Creator Mode**, **Backup** (Import Data, Export Data, Reset Data), and
-  **About** (with Change my role).
+- Settings sections use one order for both roles: **Appearance**, **Chord View** (Musician only:
+  Bass Mode, Hide Bass Notes), **Updates** (Pull Latest Song Patches, App Updates), **Creator
+  Mode**, **Role** (Change My Role), **Backup** (Import Data, Export Data, Import Legacy CSV for
+  Musician only, Reset Data), **Reference** (Musician only: Music Theory), **About**.
+- 3.9.3: the Singers tab is the third tab for both roles. Singer mode shows only the total singer
+  count (in the Singers header and the Settings summary) with no per-singer song-key counts. The
+  roster is a plain list: the Roster/Archived tabs, archive buttons, and restore controls are
+  removed; adding and renaming singers and changing pictures remain. Schema v8 clears existing
+  archive state so previously archived singers return to the active roster.
+- 3.9.3: the app display name is **Worship Team** (launcher label, About, permission prompts,
+  dialogs, and export/share text). A few legacy-file and database-format identifiers intentionally
+  keep the old chord-storage name.
 
 ## Data
 
@@ -69,7 +81,7 @@ Cool turquoise-teal on predominantly neutral light and charcoal surfaces. See
 - Export all data or select specific songs for a smaller export file.
 - Importing an export replaces the current library.
 - Legacy CSV remains **import-only**.
-- Schema is v7 (role-scoped creator verification); export format v4 is unchanged apart from the
+- Schema is v8 (singer archiving retired); export format v4 is unchanged apart from the
   additive optional `lyrics` field.
 - Numbers mode now converts any diatonic chord root while keeping its quality: `Gsus` → `1sus`,
   `Dm` → `2m`, etc.
@@ -95,7 +107,7 @@ npx expo run:android
 ```
 
 `npm run quality` runs TypeScript, ESLint, **89 Jest tests in 20 suites**, schema checks, and the
-v1→v2→v3→v4→v5→v6→v7 migration check.
+v1→v2→v3→v4→v5→v6→v7→v8 migration check.
 
 - [Privacy policy](PRIVACY.md)
 - [Visual identity](docs/VISUAL_IDENTITY.md)

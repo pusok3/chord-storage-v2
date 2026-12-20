@@ -255,7 +255,7 @@ export function AppUpdatesSection() {
           />
           <Text style={[typography.small, { color: colors.textMuted }]}>
             Android will show its normal install confirmation. It may ask you to allow installs
-            from Chord Storage V2.
+            from Worship Team.
           </Text>
           <Pressable onPress={openPermission} hitSlop={8}>
             <Text style={[typography.smallStrong, { color: colors.accent }]}>

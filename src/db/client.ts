@@ -9,6 +9,7 @@ import {
   MIGRATION_4_TO_5_SQL,
   MIGRATION_5_TO_6_SQL,
   MIGRATION_6_TO_7_SQL,
+  MIGRATION_7_TO_8_SQL,
   SCHEMA_VERSION,
 } from '@/db/schema';
 import { defaultSingerPhotoPath } from '@/domain/singerPhotos/defaults';
@@ -30,7 +31,7 @@ async function migrate(db: SQLite.SQLiteDatabase) {
 
   if (version > SCHEMA_VERSION) {
     throw new Error(
-      `This app cannot open a newer database schema (${version}). Please update Chord Storage V2.`,
+      `This app cannot open a newer database schema (${version}). Please update Worship Team.`,
     );
   }
 
@@ -60,6 +61,10 @@ async function migrate(db: SQLite.SQLiteDatabase) {
       if (current === 6) {
         await db.execAsync(MIGRATION_6_TO_7_SQL);
         current = 7;
+      }
+      if (current === 7) {
+        await db.execAsync(MIGRATION_7_TO_8_SQL);
+        current = 8;
       }
       if (current !== SCHEMA_VERSION) {
         throw new Error(`Unsupported database schema version: ${version}`);

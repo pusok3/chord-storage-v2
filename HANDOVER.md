@@ -1,21 +1,49 @@
-# Chord Storage V2 — 3.9.2 handover
+# Worship Team — 3.9.3 handover
 
 ## Deliverable
 
 - **Project:** `/Volumes/External SSD - 2TB/git projects/chord-storage-rebuild`
-- **Display name:** Chord Storage V2
+- **Display name:** Worship Team
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.9.2** (versionCode **61**)
-- **APK:** `dist/chord-storage-3.9.2-arm64.apk`
-- **SHA-256:** `8bfdc852c98b799bf424ac6a537135b6d912dd94a4f4e4a519a3c7cb76a41a04`
-- **Schema:** v7 (role-scoped creator verification)
+- **Version:** **3.9.3** (versionCode **62**)
+- **APK:** `dist/chord-storage-3.9.3-arm64.apk`
+- **SHA-256:** `6e1bcc8cfd19f9cf0e6fc8e63ef1ff0561151c7b96c021ece6a1c3ef0f745bf2`
+- **Schema:** v8 (singer archiving retired)
 - **Tests:** 89 / 20 suites
 
 ```bash
-adb install -r dist/chord-storage-3.9.2-arm64.apk
+adb install -r dist/chord-storage-3.9.3-arm64.apk
 ```
+
+## 3.9.3 Singer tab, plain roster, shared settings order, and Worship Team rename
+
+- Both roles now use the same Settings order: **Appearance** (Theme); **Chord View** (Musician
+  only: Bass Mode, Hide Bass Notes); **Updates** (Pull Latest Song Patches, App Updates);
+  **Creator Mode**; **Role** (Change My Role); **Backup** (Import Data, Export Data, Import
+  Legacy CSV for Musician only, Reset Data); **Reference** (Musician only: Music Theory);
+  **About**. Change My Role is now its own ROLE section after CREATOR MODE.
+- Singer tabs are now Lineups, Library, **Singers** (third tab), and Settings. The Tuner remains
+  Musician-only. Singer Singers shows the simple total (`N singers total`) and no per-singer
+  “song keys” counts. The Settings summary shows **Current Library** and **Total Singers** for
+  both roles. Musician Singers retains its per-singer key-count line.
+- Singer archiving is removed for both roles. Singers is a plain list: the Roster/Archived
+  segmented control, archived badges, Archive button, Restore action, and archive confirmation
+  dialog are removed. Adding, renaming, and changing pictures remain. Schema v8 clears existing
+  `singers.archived_at` values (profiles, keys, pictures, and history are preserved); the legacy
+  column stays for backup compatibility.
+- The app display name is now **Worship Team** everywhere user-facing: app.json/Android launcher
+  label, permission prompts, About, exit/onboarding dialogs, export/share text, updater messages,
+  Music Theory copy, database/export validation messages, README, and PRIVACY.md. App ID
+  `com.pusok3.chordstorage` and internal file/format names stay unchanged.
+- 89 tests / 20 suites, TypeScript, ESLint, schema check, and v1→v8 migration check pass.
+- Emulator validation: `aapt2` reports application label **Worship Team** and version 3.9.3 (62);
+  Singer shows 4 tabs with Singers third, “8 singers total”, no key counts, and Settings shows
+  Current Library + Total Singers 8; singer section order matched Appearance → Updates → Creator
+  Mode → Role → Backup → About; Musician settings matched Appearance → Chord View → Updates →
+  Creator Mode → Role → Backup (incl. Import Legacy CSV, Reset) → Reference → About; Musician
+  Singers kept key counts and had no archive controls.
 
 ## 3.9.2 lyric readiness, role verification, default pictures, and Singer settings
 
@@ -175,7 +203,7 @@ read-back verification → single-file check.**
 - Export data no longer includes the Import data button or import instructions.
 - Import data button renamed **Choose import data**.
 - About no longer duplicates version/local-data text.
-- App display name is **Chord Storage V2** (capital V).
+- App display name is **Worship Team** (renamed from Chord Storage V2 in 3.9.3).
 - Fixed Music Theory scrolling by correcting the modal backdrop/panel layering.
 
 ## 3.6.1 chord-view revisions
@@ -351,7 +379,7 @@ read-back verification → single-file check.**
 ## 3.7.0 package migration and layout
 
 - Application ID changed from `com.moimori.chordstorage` to `com.pusok3.chordstorage`; display name
-  remains **Chord Storage V2**.
+  remained Chord Storage V2 at that point (later renamed to **Worship Team**).
 - This is a new app identity. Existing data was migrated by exporting from the old package and
   importing into the new package; tested with 215 songs, 3 singers, 1 lineup, 7 saved keys,
   214 old keys, and 1 picture.

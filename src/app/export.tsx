@@ -88,7 +88,7 @@ export default function ExportScreen() {
       await shareFile(
         file,
         'application/zip',
-        'Share Chord Storage V2 data',
+        'Share Worship Team data',
         'public.zip-archive',
       );
       const missing =

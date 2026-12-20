@@ -130,7 +130,7 @@ export default function LineupsScreen() {
     if (exitPromptOpen) return true;
     setExitPromptOpen(true);
     Alert.alert(
-      'Exit Chord Storage V2?',
+      'Exit Worship Team?',
       'Your library is saved on this device.',
       [
         { text: 'Stay', style: 'cancel', onPress: () => setExitPromptOpen(false) },

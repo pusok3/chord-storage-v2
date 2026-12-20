@@ -178,16 +178,14 @@ export default function SettingsScreen() {
                   : `${songCount} ${songCount === 1 ? 'song' : 'songs'}`}
               </Text>
             </View>
-            {singerMode ? null : (
-              <View style={{ flex: 1 }}>
-                <Text style={[typography.caption, { color: colors.textSubtle }]}>
-                  TOTAL SINGERS
-                </Text>
-                <Text style={[typography.heading, { color: colors.text }]}>
-                  {singerCount == null ? '—' : singerCount}
-                </Text>
-              </View>
-            )}
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.caption, { color: colors.textSubtle }]}>
+                TOTAL SINGERS
+              </Text>
+              <Text style={[typography.heading, { color: colors.text }]}>
+                {singerCount == null ? '—' : singerCount}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -202,227 +200,145 @@ export default function SettingsScreen() {
         </View>
 
 
-        {singerMode ? (
-          <>
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Updates</SectionLabel>
-              <SettingsRow
-                icon="cloud-download-outline"
-                title="Pull Latest Song Patches"
-                subtitle="Sync the newest creator patches"
-                onPress={() => router.push('/pull-data' as Href)}
-              />
-              {Platform.OS === 'android' ? (
-                <SettingsRow
-                  icon="cloud-download-outline"
-                  title="App Updates"
-                  subtitle="Check for a new version"
-                  onPress={() => router.push('/updates' as Href)}
-                />
-              ) : null}
-            </View>
 
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Creator Mode</SectionLabel>
-              <SettingsRow
-                icon={creatorEnabled ? 'shield-checkmark-outline' : 'lock-closed-outline'}
-                title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
-                subtitle={
-                  creatorEnabled
-                    ? 'Lyric saves upload creator patches'
-                    : 'Unlock creator patch uploads with this role’s code'
-                }
-                onPress={() => {
-                  if (creatorEnabled) setDisableCreatorOpen(true);
-                  else setCreatorSheetOpen(true);
-                }}
-              />
-            </View>
-
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Backup</SectionLabel>
-              <SettingsRow
-                icon="cloud-download-outline"
-                title="Import Data"
-                subtitle="Bring in an export file"
-                onPress={() => router.push('/restore')}
-              />
-              <SettingsRow
-                icon="share-outline"
-                title="Export Data"
-                subtitle="Save or share songs from your library"
-                onPress={() => router.push('/export')}
-              />
-              <SettingsRow
-                icon="trash-outline"
-                title="Reset Data"
-                subtitle="Erase all progress and keep only the 8 starter singers"
-                tone="danger"
-                onPress={() => setResetOpen(true)}
-              />
-            </View>
-
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>About</SectionLabel>
-              <View
-                style={[
-                  styles.aboutCard,
-                  {
-                    borderColor: colors.border,
-                    borderRadius: radii.lg,
-                    padding: spacing.lg,
-                    gap: 6,
-                  },
-                ]}>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>Chord Storage V2</Text>
-                <Text style={[typography.small, { color: colors.textMuted }]}>
-                  Lyrics library and lineup planner for the{' '}
-                  <Text style={{ fontStyle: 'italic' }}>
-                    WISDOM Villa Esmeralda worship team
-                  </Text>
-                  .
-                </Text>
-              </View>
-              <SettingsRow
-                icon="swap-horizontal-outline"
-                title="Change my role"
-                subtitle={`You're using the ${appModeLabel(appMode ?? 'musician')} view. Tap to switch.`}
-                onPress={openRoleChooser}
-              />
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Focused Chord View</SectionLabel>
-              <SettingsSwitchRow
-                icon="musical-notes-outline"
-                title="Bass mode"
-                subtitle="Highlight only the bass note in over chords"
-                value={bassMode}
-                onValueChange={changeBassMode}
-              />
-              <SettingsSwitchRow
-                icon="eye-off-outline"
-                title="Hide bass notes"
-                subtitle="Hide the note after the slash in over chords"
-                value={hideBassNotes}
-                onValueChange={changeHideBassNotes}
-              />
-              <Text style={[typography.small, { color: colors.textSubtle, paddingHorizontal: 4 }]}>
-                Applies only when a song is opened from a lineup date. The two options are mutually
-                exclusive.
-              </Text>
-            </View>
-
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Creator & Data</SectionLabel>
-              <SettingsRow
-                icon={creatorEnabled ? 'shield-checkmark-outline' : 'lock-closed-outline'}
-                title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
-                subtitle={
-                  creatorEnabled
-                    ? 'Song saves upload creator patches'
-                    : 'Unlock creator patch uploads with this role’s code'
-                }
-                onPress={() => {
-                  if (creatorEnabled) setDisableCreatorOpen(true);
-                  else setCreatorSheetOpen(true);
-                }}
-              />
-              <SettingsRow
-                icon="cloud-download-outline"
-                title="Pull Latest Data"
-                subtitle="Sync the newest creator patches"
-                onPress={() => router.push('/pull-data' as Href)}
-              />
-            </View>
-
-            {Platform.OS === 'android' ? (
-              <View style={{ gap: spacing.sm }}>
-                <SectionLabel>App Updates</SectionLabel>
-                <SettingsRow
-                  icon="cloud-download-outline"
-                  title="App Updates"
-                  subtitle="Check for a new version"
-                  onPress={() => router.push('/updates' as Href)}
-                />
-              </View>
-            ) : null}
-
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Your role</SectionLabel>
-              <SettingsRow
-                icon="swap-horizontal-outline"
-                title="Change my role"
-                subtitle={`You're using the ${appModeLabel(appMode ?? 'musician')} view. Tap to switch.`}
-                onPress={openRoleChooser}
-              />
-            </View>
-
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Library data</SectionLabel>
-              <SettingsRow
-                icon="cloud-download-outline"
-                title="Import data"
-                subtitle="Bring in an export file"
-                onPress={() => router.push('/restore')}
-              />
-              <SettingsRow
-                icon="share-outline"
-                title="Export data"
-                subtitle="Save or share songs from your library"
-                onPress={() => router.push('/export')}
-              />
-              <SettingsRow
-                icon="document-text-outline"
-                title="Import legacy CSV"
-                subtitle="Bring in songs from the old app"
-                onPress={() => router.push('/import')}
-              />
-              <SettingsRow
-                icon="trash-outline"
-                title="Reset Data"
-                subtitle="Erase all progress and keep only the 8 starter singers"
-                tone="danger"
-                onPress={() => setResetOpen(true)}
-              />
-            </View>
-
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>Reference</SectionLabel>
-              <SettingsRow
-                icon="book-outline"
-                title="Music Theory"
-                subtitle="Diatonic chords for all twelve major keys"
-                onPress={() => router.push('/music-theory' as Href)}
-              />
-            </View>
-
-            <View style={{ gap: spacing.sm }}>
-              <SectionLabel>About</SectionLabel>
-              <View
-                style={[
-                  styles.aboutCard,
-                  {
-                    borderColor: colors.border,
-                    borderRadius: radii.lg,
-                    padding: spacing.lg,
-                    gap: 6,
-                  },
-                ]}>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>Chord Storage V2</Text>
-                <Text style={[typography.small, { color: colors.textMuted }]}>
-                  Chord library and singer-key manager for the{' '}
-                  <Text style={{ fontStyle: 'italic' }}>
-                    WISDOM Villa Esmeralda worship team
-                  </Text>
-                  .
-                </Text>
-              </View>
-            </View>
-          </>
+        {singerMode ? null : (
+          <View style={{ gap: spacing.sm }}>
+            <SectionLabel>Chord View</SectionLabel>
+            <SettingsSwitchRow
+              icon="musical-notes-outline"
+              title="Bass Mode"
+              subtitle="Highlight only the bass note in over chords"
+              value={bassMode}
+              onValueChange={changeBassMode}
+            />
+            <SettingsSwitchRow
+              icon="eye-off-outline"
+              title="Hide Bass Notes"
+              subtitle="Hide the note after the slash in over chords"
+              value={hideBassNotes}
+              onValueChange={changeHideBassNotes}
+            />
+            <Text style={[typography.small, { color: colors.textSubtle, paddingHorizontal: 4 }]}>
+              Applies only when a song is opened from a lineup date. The two options are mutually
+              exclusive.
+            </Text>
+          </View>
         )}
+
+        <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Updates</SectionLabel>
+          <SettingsRow
+            icon="cloud-download-outline"
+            title="Pull Latest Song Patches"
+            subtitle="Sync the newest creator patches"
+            onPress={() => router.push('/pull-data' as Href)}
+          />
+          {Platform.OS === 'android' ? (
+            <SettingsRow
+              icon="cloud-download-outline"
+              title="App Updates"
+              subtitle="Check for a new version"
+              onPress={() => router.push('/updates' as Href)}
+            />
+          ) : null}
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Creator Mode</SectionLabel>
+          <SettingsRow
+            icon={creatorEnabled ? 'shield-checkmark-outline' : 'lock-closed-outline'}
+            title={creatorEnabled ? 'Disable Creator Mode' : 'Enable Creator Mode'}
+            subtitle={
+              creatorEnabled
+                ? singerMode
+                  ? 'Lyric saves upload creator patches'
+                  : 'Song saves upload creator patches'
+                : 'Unlock creator patch uploads with this role’s code'
+            }
+            onPress={() => {
+              if (creatorEnabled) setDisableCreatorOpen(true);
+              else setCreatorSheetOpen(true);
+            }}
+          />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Role</SectionLabel>
+          <SettingsRow
+            icon="swap-horizontal-outline"
+            title="Change My Role"
+            subtitle={`You're using the ${appModeLabel(appMode ?? 'musician')} view. Tap to switch.`}
+            onPress={openRoleChooser}
+          />
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <SectionLabel>Backup</SectionLabel>
+          <SettingsRow
+            icon="cloud-download-outline"
+            title="Import Data"
+            subtitle="Bring in an export file"
+            onPress={() => router.push('/restore')}
+          />
+          <SettingsRow
+            icon="share-outline"
+            title="Export Data"
+            subtitle="Save or share songs from your library"
+            onPress={() => router.push('/export')}
+          />
+          {singerMode ? null : (
+            <SettingsRow
+              icon="document-text-outline"
+              title="Import Legacy CSV"
+              subtitle="Bring in songs from the old app"
+              onPress={() => router.push('/import')}
+            />
+          )}
+          <SettingsRow
+            icon="trash-outline"
+            title="Reset Data"
+            subtitle="Erase all progress and keep only the 8 starter singers"
+            tone="danger"
+            onPress={() => setResetOpen(true)}
+          />
+        </View>
+
+        {singerMode ? null : (
+          <View style={{ gap: spacing.sm }}>
+            <SectionLabel>Reference</SectionLabel>
+            <SettingsRow
+              icon="book-outline"
+              title="Music Theory"
+              subtitle="Diatonic chords for all twelve major keys"
+              onPress={() => router.push('/music-theory' as Href)}
+            />
+          </View>
+        )}
+
+        <View style={{ gap: spacing.sm }}>
+          <SectionLabel>About</SectionLabel>
+          <View
+            style={[
+              styles.aboutCard,
+              {
+                borderColor: colors.border,
+                borderRadius: radii.lg,
+                padding: spacing.lg,
+                gap: 6,
+              },
+            ]}>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>Worship Team</Text>
+            <Text style={[typography.small, { color: colors.textMuted }]}>
+              {singerMode
+                ? 'Lyrics library and lineup planner for the '
+                : 'Chord library and singer-key manager for the '}
+              <Text style={{ fontStyle: 'italic' }}>
+                WISDOM Villa Esmeralda worship team
+              </Text>
+              .
+            </Text>
+          </View>
+        </View>
       </ScrollView>
 
       <CreatorModeSheet

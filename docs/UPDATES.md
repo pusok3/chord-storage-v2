@@ -2,7 +2,7 @@
 
 ## Overview
 
-Chord Storage V2 can check a public Google Drive folder for `latest.json`, compare its
+Worship Team can check a public Google Drive folder for `latest.json`, compare its
 `versionCode`, download the referenced APK only after **Update Now**, verify the SHA-256 checksum,
 and hand the verified file to Android's normal package installer.
 
@@ -254,9 +254,9 @@ checks whether the APK named by the manifest exists. It never prints the API key
 - **Google Drive API key is configured and verified** in `.env.release.local`; the production
   APK bundle contains the key and the in-app check successfully listed the folder and read
   `latest.json`.
-- The official folder serves the uploaded `com.pusok3.chordstorage` 3.9.2 (61) release. The APK
+- The official folder serves the uploaded `com.pusok3.chordstorage` 3.9.3 (62) release. The APK
   and matching latest.json were uploaded and verified in order (SHA-256
-  `8bfdc852c98b799bf424ac6a537135b6d912dd94a4f4e4a519a3c7cb76a41a04`).
+  `6e1bcc8cfd19f9cf0e6fc8e63ef1ff0561151c7b96c021ece6a1c3ef0f745bf2`).
 - Publishing OAuth credentials are configured in `.env.release.local` for the release command.
 - A production-signing keystore was not added or changed; the existing debug-signing setup is
   preserved.

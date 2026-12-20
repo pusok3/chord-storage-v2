@@ -209,7 +209,7 @@ export async function downloadAndInstallUpdate(
   } catch {
     throw new UpdateServiceError(
       'permission',
-      'Android could not open the installer. Allow “Install unknown apps” for Chord Storage V2, then try again.',
+      'Android could not open the installer. Allow “Install unknown apps” for Worship Team, then try again.',
     );
   }
   onProgress({ phase: 'installing', percent: 100 });

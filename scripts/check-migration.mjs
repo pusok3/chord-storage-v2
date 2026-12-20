@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 
 const schema = await import('../src/db/schema.ts');
-if (schema.SCHEMA_VERSION !== 7) {
-  throw new Error(`Expected schema version 7, got ${schema.SCHEMA_VERSION}`);
+if (schema.SCHEMA_VERSION !== 8) {
+  throw new Error(`Expected schema version 8, got ${schema.SCHEMA_VERSION}`);
 }
 
 const allKeys = "'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'";
@@ -101,6 +101,18 @@ if (singers.filter((singer) => singer.id !== 3).some((singer) => singer.photo_pa
 if (singers[2].name !== 'Ate Pam' || singers[2].photo_path !== 'singer-photos/default-ate-pam.jpg') {
   throw new Error('Starter singer did not receive the bundled default profile picture');
 }
+db.exec(schema.MIGRATION_7_TO_8_SQL);
+db.exec('PRAGMA user_version = 8;');
+if (db.prepare('PRAGMA user_version').get().user_version !== 8) {
+  throw new Error('Migration did not set schema version 8');
+}
+const activeAfterV8 = db
+  .prepare('SELECT id, archived_at FROM singers ORDER BY id')
+  .all();
+if (activeAfterV8.some((singer) => singer.archived_at !== null)) {
+  throw new Error('Schema v8 should clear singer archive state');
+}
+if (activeAfterV8.length !== 3) throw new Error('Schema v8 removed a singer row');
 const migratedTag = db.prepare(
   'SELECT song_id, role, patch_number, locally_edited FROM creator_sync_tags WHERE song_id = 1',
 ).get();
@@ -182,8 +194,8 @@ if (db.prepare('SELECT COUNT(*) AS count FROM songs').get().count !== 1) {
 }
 
 console.log('MIGRATION CHECK PASSED');
-console.log('- v1 database upgrades through v2, v3, v4, v5, v6, and v7 in place');
-console.log('- singers, archive state, assignments, and settings preserved');
+console.log('- v1 database upgrades through v2, v3, v4, v5, v6, v7, and v8 in place');
+console.log('- singers, assignments, and settings preserved; archived singers become active');
 console.log('- photo_path nullable and accepts a relative path');
 console.log('- dated lineups can be created safely');
 console.log('- permanent songs and creator-sync tables survive migration');
@@ -191,3 +203,4 @@ console.log('- transpose_value is added and legacy Home columns are removed');
 console.log('- song_lyrics is created and stores text');
 console.log('- creator tags are role-scoped and old tags become musician-scoped');
 console.log('- starter singers receive their default photo path');
+console.log('- schema v8 clears singer archive state without removing profiles');

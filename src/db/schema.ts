@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'chord-storage.db';
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 // Added in schema v2 for optional singer profile pictures.
 export const MIGRATION_1_TO_2_SQL = `
@@ -116,6 +116,12 @@ UPDATE singers
 SET photo_path = 'singer-photos/default-' || replace(lower(trim(name)), ' ', '-') || '.jpg'
 WHERE photo_path IS NULL
   AND lower(trim(name)) IN ('ate pam','chin','jhoanah','princess','jun','jonathan','nicole','godwin');
+`;
+
+// Schema v8 retires singer archiving. Existing archived profiles return to the
+// plain roster; their assignments and other data are untouched.
+export const MIGRATION_7_TO_8_SQL = `
+UPDATE singers SET archived_at = NULL WHERE archived_at IS NOT NULL;
 `;
 
 export const SHARP_KEY_SQL_LIST = `'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'`;

@@ -215,7 +215,7 @@ function RoleOnboardingScreen() {
           </Text>
           <Text style={[typography.display, { color: colors.text }]}>Choose your role</Text>
           <Text style={[typography.body, { color: colors.textMuted, lineHeight: 23 }]}>
-            How will you use Chord Storage V2? Pick the view that matches what you do.
+            How will you use Worship Team? Pick the view that matches what you do.
           </Text>
         </View>
 

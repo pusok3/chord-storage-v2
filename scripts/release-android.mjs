@@ -462,7 +462,7 @@ async function publish(apk) {
 }
 
 async function main() {
-  console.log(`\nChord Storage V2 production release${DRY_RUN ? ' (DRY RUN)' : ''}`);
+  console.log(`\nWorship Team production release${DRY_RUN ? ' (DRY RUN)' : ''}`);
   validateConfig();
   ensurePublicationEnvironment();
   if (DRY_RUN) {
