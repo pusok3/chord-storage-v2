@@ -28,10 +28,12 @@ export function LineupCard({
   const singleLeader = lineup.singleLeader;
   const archivedCount = lineup.leaders.filter((leader) => leader.archived).length;
   const missingTotal = hideKeyInfo
-    ? lineup.missingLeaderCount
+    ? lineup.missingLeaderCount + lineup.missingLyricsCount
     : lineup.missingLeaderCount + lineup.missingKeyCount;
   const isReady = hideKeyInfo
-    ? lineup.songs.length > 0 && lineup.missingLeaderCount === 0
+    ? lineup.songs.length > 0 &&
+      lineup.missingLeaderCount === 0 &&
+      lineup.missingLyricsCount === 0
     : lineup.ready;
   const statusLabel = !lineup.songs.length
     ? 'No songs yet'
@@ -251,6 +253,7 @@ function SongRow({
         <Text style={[typography.smallStrong, { color: colors.text }]}>{song.title}</Text>
         <Text numberOfLines={1} style={[typography.small, { color: colors.textMuted }]}>
           {song.artist || 'Unknown artist'}
+          {hideKeyInfo && !song.hasLyrics ? ' · No lyrics yet' : ''}
         </Text>
         {showLeader ? (
           <View style={[styles.songLeaderLine, { gap: 5 }]}>

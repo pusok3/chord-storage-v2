@@ -214,6 +214,7 @@ export async function syncCreatorPatchAfterSave(
       createdAt: new Date().toISOString(),
       appVersion,
       operation: 'upsert',
+      creatorRole: mode,
       song: {
         id: song.id,
         title: song.title,
@@ -251,7 +252,7 @@ export async function syncCreatorPatchAfterSave(
     // A creator's own save is already the newest patch. Tag the song locally
     // and advance the applied patch number so a Pull is not needed to see
     // the verified check next to their own work.
-    await markCreatorPatchUploaded(songId, patchNumber);
+    await markCreatorPatchUploaded(songId, patchNumber, mode);
     return { patch: patchNumber };
   });
   queue = job.catch(() => undefined);

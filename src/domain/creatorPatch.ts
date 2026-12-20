@@ -1,4 +1,5 @@
 import type { KeyName } from '@/domain/music/notes';
+import type { AppMode } from '@/domain/appMode';
 
 export const CREATOR_PATCH_FORMAT = 'chord-storage-creator-patch';
 export const CREATOR_PATCH_LATEST_FILE = 'creator-latest.json';
@@ -47,6 +48,8 @@ export type CreatorPatch = {
   createdAt: string;
   appVersion: string;
   operation: 'upsert';
+  /** Which role's creator stream this patch belongs to. */
+  creatorRole: AppMode;
   song: CreatorPatchSong;
   previousTitle: string | null;
   previousArtist: string | null;
@@ -103,6 +106,13 @@ export function parseCreatorPatch(value: unknown): CreatorPatch {
   if (!Array.isArray(row.assignments) || !Array.isArray(row.singers)) {
     throw new Error('The creator patch assignments are invalid.');
   }
+  if (
+    row.creatorRole != null &&
+    row.creatorRole !== 'musician' &&
+    row.creatorRole !== 'singer'
+  ) {
+    throw new Error('The creator patch role is invalid.');
+  }
   return {
     format: CREATOR_PATCH_FORMAT,
     version: CREATOR_PATCH_VERSION,
@@ -110,6 +120,7 @@ export function parseCreatorPatch(value: unknown): CreatorPatch {
     createdAt: String(row.createdAt ?? ''),
     appVersion: String(row.appVersion ?? ''),
     operation: 'upsert',
+    creatorRole: row.creatorRole === 'singer' ? 'singer' : 'musician',
     song: {
       id: positiveInt(song.id)!,
       title: song.title.trim(),

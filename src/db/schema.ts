@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'chord-storage.db';
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 // Added in schema v2 for optional singer profile pictures.
 export const MIGRATION_1_TO_2_SQL = `
@@ -88,6 +88,34 @@ CREATE TABLE IF NOT EXISTS song_lyrics (
   song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
   lyrics TEXT NOT NULL
 );
+`;
+
+// Schema v7 scopes creator verification to a role and gives the eight starter
+// singers their bundled default profile picture. Existing creator tags came
+// from the original (musician) creator stream, so they become musician-scoped.
+export const MIGRATION_6_TO_7_SQL = `
+CREATE TABLE creator_sync_tags_v7 (
+  song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('musician','singer')),
+  patch_number INTEGER NOT NULL CHECK (patch_number >= 1),
+  synced_at TEXT NOT NULL,
+  locally_edited INTEGER NOT NULL DEFAULT 0 CHECK (locally_edited IN (0,1)),
+  PRIMARY KEY (song_id, role)
+);
+
+INSERT INTO creator_sync_tags_v7 (song_id, role, patch_number, synced_at, locally_edited)
+SELECT song_id, 'musician', patch_number, synced_at, locally_edited
+FROM creator_sync_tags;
+
+DROP TABLE creator_sync_tags;
+ALTER TABLE creator_sync_tags_v7 RENAME TO creator_sync_tags;
+CREATE INDEX IF NOT EXISTS idx_creator_tags_local
+  ON creator_sync_tags(locally_edited);
+
+UPDATE singers
+SET photo_path = 'singer-photos/default-' || replace(lower(trim(name)), ' ', '-') || '.jpg'
+WHERE photo_path IS NULL
+  AND lower(trim(name)) IN ('ate pam','chin','jhoanah','princess','jun','jonathan','nicole','godwin');
 `;
 
 export const SHARP_KEY_SQL_LIST = `'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'`;
@@ -223,10 +251,12 @@ CREATE INDEX IF NOT EXISTS idx_lineup_songs_leader
 
 
 CREATE TABLE IF NOT EXISTS creator_sync_tags (
-  song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+  song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('musician','singer')),
   patch_number INTEGER NOT NULL CHECK (patch_number >= 1),
   synced_at TEXT NOT NULL,
-  locally_edited INTEGER NOT NULL DEFAULT 0 CHECK (locally_edited IN (0,1))
+  locally_edited INTEGER NOT NULL DEFAULT 0 CHECK (locally_edited IN (0,1)),
+  PRIMARY KEY (song_id, role)
 );
 
 CREATE TABLE IF NOT EXISTS creator_song_map (

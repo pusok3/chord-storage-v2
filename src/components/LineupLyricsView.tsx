@@ -1,7 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -28,19 +36,59 @@ const AUTO_SCROLL_SPEEDS: Record<Exclude<AutoScrollMode, 'off'>, number> = {
   medium: 34,
 };
 
-export function LineupLyricsView({
-  lineup,
-  song,
-  songIndex,
-  onBack,
-  onNavigate,
-}: {
+type LineupLyricsViewProps = {
   lineup: Lineup;
   song: LineupSong;
   songIndex: number;
   onBack: () => void;
   onNavigate: (delta: number) => void;
-}) {
+};
+
+export function LineupLyricsView(props: LineupLyricsViewProps) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [fadeOpacity] = useState(() => new Animated.Value(1));
+
+  // Same 220 ms fade used by the focused chord reader when changing songs.
+  // The inner reader is keyed by the lineup song so its lyric, active line,
+  // and scroll state reset while the whole reader fades in as a unit.
+  useLayoutEffect(() => {
+    fadeOpacity.setValue(0);
+    const animation = Animated.timing(fadeOpacity, {
+      toValue: 1,
+      duration: 220,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [fadeOpacity, props.song.lineupSongId]);
+
+  return (
+    <Modal
+      visible
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={props.onBack}>
+      <View
+        style={[
+          styles.screen,
+          { backgroundColor: colors.background, paddingTop: insets.top },
+        ]}>
+        <Animated.View style={{ flex: 1, opacity: fadeOpacity }}>
+          <LyricsReader key={props.song.lineupSongId} {...props} />
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
+function LyricsReader({
+  lineup,
+  song,
+  songIndex,
+  onBack,
+  onNavigate,
+}: LineupLyricsViewProps) {
   const { colors, spacing, typography, radii } = useTheme();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -167,12 +215,7 @@ export function LineupLyricsView({
         : 'Medium';
 
   return (
-    <Modal visible animationType="none" statusBarTranslucent onRequestClose={onBack}>
-      <View
-        style={[
-          styles.screen,
-          { backgroundColor: colors.background, paddingTop: insets.top },
-        ]}>
+    <>
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Pressable
             accessibilityRole="button"
@@ -319,7 +362,7 @@ export function LineupLyricsView({
                               key={`${segmentIndex}-${segment.bracketed ? 'b' : 't'}`}
                               style={
                                 segment.bracketed
-                                  ? { color: colors.textMuted }
+                                  ? { color: colors.textMuted, fontWeight: '400' }
                                   : undefined
                               }>
                               {segment.text}
@@ -387,8 +430,7 @@ export function LineupLyricsView({
             <Ionicons name="chevron-forward" size={18} color={colors.text} />
           </Pressable>
         </View>
-      </View>
-    </Modal>
+    </>
   );
 }
 

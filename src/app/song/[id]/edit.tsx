@@ -41,7 +41,7 @@ function MusicianEditSongScreen() {
   );
   const songId = Number(id);
   const { colors, spacing } = useTheme();
-  const { activeSingers } = useApp();
+  const { activeSingers, appMode } = useApp();
   const { showToast } = useToast();
   const [song, setSong] = useState<Song | null>(null);
   const [assignments, setAssignments] = useState<SingerKeyChoice[]>([]);
@@ -56,7 +56,7 @@ function MusicianEditSongScreen() {
       const [loadedSong, rows, tag] = await Promise.all([
         getSong(songId),
         listSongSingerRows(songId),
-        getCreatorTag(songId),
+        getCreatorTag(songId, appMode ?? 'musician'),
       ]);
       if (!loadedSong) {
         setError('Song not found.');
@@ -76,7 +76,7 @@ function MusicianEditSongScreen() {
     } finally {
       setLoading(false);
     }
-  }, [songId]);
+  }, [appMode, songId]);
 
   useFocusEffect(
     useCallback(() => {

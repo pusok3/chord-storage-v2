@@ -28,6 +28,7 @@ export type SongSummary = Pick<
   onLineup?: boolean;
   creatorPatchNumber?: number | null;
   creatorLocallyEdited?: boolean;
+  hasLyrics?: boolean;
 };
 
 export type Singer = {

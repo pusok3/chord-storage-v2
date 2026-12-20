@@ -64,6 +64,7 @@ export default function LibraryScreen() {
         const result = await listSongSummaries({
           query: debouncedQuery,
           sort,
+          creatorRole: appMode ?? 'musician',
         });
         if (currentRequest !== requestId.current) return;
         setSongs(result);
@@ -78,7 +79,7 @@ export default function LibraryScreen() {
         }
       }
     },
-    [debouncedQuery, sort],
+    [appMode, debouncedQuery, sort],
   );
 
   useFocusEffect(

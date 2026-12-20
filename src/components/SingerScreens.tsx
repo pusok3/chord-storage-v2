@@ -52,7 +52,7 @@ export function SingerSongDetailScreen() {
       const [loadedSong, loadedLyrics, tag] = await Promise.all([
         getSong(songId),
         getSongLyrics(songId),
-        getCreatorTag(songId),
+        getCreatorTag(songId, 'singer'),
       ]);
       if (!loadedSong) {
         setError('Song not found.');
@@ -195,7 +195,7 @@ export function SingerSongEditScreen() {
       const [loadedSong, loadedLyrics, tag] = await Promise.all([
         getSong(songId),
         getSongLyrics(songId),
-        getCreatorTag(songId),
+        getCreatorTag(songId, 'singer'),
       ]);
       if (!loadedSong) {
         setError('Song not found.');

@@ -7,6 +7,7 @@ import type {
   SingerKeyRow,
 } from '@/db/types';
 import type { KeyName } from '@/domain/music/notes';
+import type { AppMode } from '@/domain/appMode';
 import { nowIso } from '@/lib/time';
 
 type SongRow = {
@@ -40,6 +41,7 @@ type SongSummaryRow = Pick<
   on_lineup: number;
   creator_patch_number: number | null;
   creator_locally_edited: number;
+  has_lyrics: number;
 };
 
 export type SongSort = 'recent' | 'title' | 'artist' | 'lineup';
@@ -80,6 +82,7 @@ function mapSummary(row: SongSummaryRow): SongSummary {
     onLineup: row.on_lineup === 1,
     creatorPatchNumber: row.creator_patch_number,
     creatorLocallyEdited: row.creator_locally_edited === 1,
+    hasLyrics: row.has_lyrics === 1,
   };
 }
 
@@ -91,6 +94,7 @@ export async function listSongSummaries(options: {
   query?: string;
   sort?: SongSort;
   activeSingerId?: number | null;
+  creatorRole?: AppMode;
 }): Promise<SongSummary[]> {
   const db = await getDatabase();
   const query = options.query?.trim() ?? '';
@@ -119,7 +123,10 @@ export async function listSongSummaries(options: {
           : 's.updated_at DESC, s.id DESC';
 
   const conditions: string[] = [];
-  const args: (string | number)[] = [options.activeSingerId ?? 0];
+  const args: (string | number)[] = [
+    options.activeSingerId ?? 0,
+    options.creatorRole ?? 'musician',
+  ];
   if (query) {
     conditions.push(`(s.title LIKE ? ESCAPE '!' OR s.artist LIKE ? ESCAPE '!')`);
     args.push(`%${escaped}%`, `%${escaped}%`);
@@ -139,6 +146,10 @@ export async function listSongSummaries(options: {
             cst.patch_number AS creator_patch_number,
             COALESCE(cst.locally_edited, 0) AS creator_locally_edited,
             EXISTS (
+              SELECT 1 FROM song_lyrics sl
+              WHERE sl.song_id = s.id AND length(trim(sl.lyrics)) > 0
+            ) AS has_lyrics,
+            EXISTS (
               SELECT 1 FROM lineup_songs ls
               JOIN lineups l ON l.id = ls.lineup_id
               WHERE ls.song_id = s.id
@@ -147,7 +158,7 @@ export async function listSongSummaries(options: {
      FROM songs s
      LEFT JOIN song_singer_keys ssk
        ON ssk.song_id = s.id AND ssk.singer_id = ?
-     LEFT JOIN creator_sync_tags cst ON cst.song_id = s.id
+     LEFT JOIN creator_sync_tags cst ON cst.song_id = s.id AND cst.role = ?
      ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
      ORDER BY ${orderBy}`,
     ...args,
@@ -373,7 +384,7 @@ export async function updateSong(
 
     await applyActiveSingerAssignments(db, id, assignments);
     await db.runAsync(
-      'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+      "UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ? AND role = 'musician'",
       id,
     );
   });
@@ -405,7 +416,7 @@ export async function assignSingerKey(
     now,
   );
   await db.runAsync(
-    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+    "UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ? AND role = 'musician'",
     songId,
   );
 }
@@ -423,7 +434,7 @@ export async function clearSingerKey(songId: number, singerId: number): Promise<
     singerId,
   );
   await db.runAsync(
-    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+    "UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ? AND role = 'musician'",
     songId,
   );
 }
@@ -436,7 +447,7 @@ export async function updateSongTranspose(songId: number, value: number): Promis
   const db = await getDatabase();
   await db.runAsync('UPDATE songs SET transpose_value = ? WHERE id = ?', value, songId);
   await db.runAsync(
-    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+    "UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ? AND role = 'musician'",
     songId,
   );
 }

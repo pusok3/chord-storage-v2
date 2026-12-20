@@ -2,8 +2,10 @@
 
 SQLite database: `chord-storage.db` (WAL, foreign keys ON, synchronous NORMAL).
 
-Schema version: **6**. Schema v6 adds one-to-one lyrics storage (`song_lyrics`). Schema v5 adds
-creator-sync tags and ID maps, and v4 adds the permanent per-song transpose value.
+Schema version: **7**. Schema v7 scopes creator verification tags by role (`creator_sync_tags.role`)
+and seeds default photo paths for starter singers. Schema v6 adds one-to-one lyrics storage
+(`song_lyrics`); v5 adds creator-sync tags and ID maps; v4 adds the permanent per-song transpose
+value.
 
 ## Permanent data
 
@@ -45,6 +47,13 @@ lineups.
 One optional row per song; absence means no lyrics. Lyrics are intentionally kept out of `songs`
 so chord/list queries never load large lyric text. Export writes `lyrics` onto each song in the
 backup document; older exports without it are accepted.
+
+### creator_sync_tags
+
+Per-song verification provenance, one row per `(song_id, role)` with `role` in
+`'musician' | 'singer'`. A role only sees its own role's tag, so a creator patch pulled in one
+role is not shown as verified after switching roles. `locally_edited` is likewise marked per role.
+Existing pre-v7 tags migrate to the `musician` role (the original creator stream).
 
 ## Dated lineups
 
@@ -99,6 +108,8 @@ multiple mode. A singer can therefore be active for one song and not another.
 - v3 → v4: add `songs.transpose_value`.
 - v4 → v5: drop the legacy Home columns and create the creator-sync tag/map tables.
 - v5 → v6: create `song_lyrics`.
+- v6 → v7: rebuild `creator_sync_tags` with role-scoped keys and seed default photo paths for the
+  eight starter singers.
 
 Both steps run in one transaction when an old database is opened; old Home rows are preserved and
 no dates are invented. Version 2.2 does not alter these tables.

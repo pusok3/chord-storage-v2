@@ -50,6 +50,7 @@ type FormSong = {
   title: string;
   artist: string;
   originalKey: string;
+  hasLyrics: boolean;
   leaderId: number | null;
 };
 
@@ -71,6 +72,7 @@ function toInitialSongs(initial: Lineup | undefined): FormSong[] {
     title: song.title,
     artist: song.artist,
     originalKey: song.originalKey,
+    hasLyrics: song.hasLyrics,
     leaderId: song.storedLeaderId,
   }));
 }
@@ -178,8 +180,16 @@ export function LineupForm({
     [effectiveLeaderId, hideKeys, keys, songs],
   );
 
+  const missingLyricsCount = useMemo(
+    () => (hideKeys ? songs.filter((song) => !song.hasLyrics).length : 0),
+    [hideKeys, songs],
+  );
+
   const ready =
-    date != null && songs.length > 0 && missingLeaderCount === 0 && missingKeyCount === 0;
+    date != null &&
+    songs.length > 0 &&
+    missingLeaderCount === 0 &&
+    (hideKeys ? missingLyricsCount === 0 : missingKeyCount === 0);
 
   const songIdsKey = useMemo(() => songs.map((song) => song.songId).join(','), [songs]);
   const leaderIdsKey = useMemo(() => {
@@ -236,6 +246,7 @@ export function LineupForm({
           title: song.title,
           artist: song.artist,
           originalKey: song.originalKey,
+          hasLyrics: song.hasLyrics ?? false,
           leaderId: leadershipMode === 'single' ? singleLeaderId : null,
         }));
       return [...current, ...additions];
@@ -525,9 +536,13 @@ export function LineupForm({
                     ? `${missingLeaderCount} song${
                         missingLeaderCount === 1 ? '' : 's'
                       } still need a singer. You can save now and finish later.`
-                    : `${missingKeyCount} saved key${
-                        missingKeyCount === 1 ? '' : 's'
-                      } missing. Set the singer’s key or save and finish later.`}
+                    : hideKeys
+                      ? `${missingLyricsCount} song${
+                          missingLyricsCount === 1 ? '' : 's'
+                        } still need lyrics. Add them from the Library.`
+                      : `${missingKeyCount} saved key${
+                          missingKeyCount === 1 ? '' : 's'
+                        } missing. Set the singer’s key or save and finish later.`}
           </Text>
         </View>
 
@@ -603,7 +618,11 @@ export function LineupForm({
                       </Text>
                       <Text style={[typography.small, { color: colors.textMuted }]}>
                         {song.artist || 'Unknown artist'}
-                        {hideKeys ? '' : ` · Original ${song.originalKey}`}
+                        {hideKeys
+                          ? song.hasLyrics
+                            ? ''
+                            : ' · No lyrics yet'
+                          : ` · Original ${song.originalKey}`}
                       </Text>
                     </View>
                     <View style={[styles.orderButtons, { gap: 2 }]}>

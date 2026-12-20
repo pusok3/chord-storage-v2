@@ -8,8 +8,11 @@ import {
   MIGRATION_3_TO_4_SQL,
   MIGRATION_4_TO_5_SQL,
   MIGRATION_5_TO_6_SQL,
+  MIGRATION_6_TO_7_SQL,
   SCHEMA_VERSION,
 } from '@/db/schema';
+import { defaultSingerPhotoPath } from '@/domain/singerPhotos/defaults';
+import { ensureDefaultSingerPhotoFiles } from '@/lib/defaultSingerPhotos';
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -54,6 +57,10 @@ async function migrate(db: SQLite.SQLiteDatabase) {
         await db.execAsync(MIGRATION_5_TO_6_SQL);
         current = 6;
       }
+      if (current === 6) {
+        await db.execAsync(MIGRATION_6_TO_7_SQL);
+        current = 7;
+      }
       if (current !== SCHEMA_VERSION) {
         throw new Error(`Unsupported database schema version: ${version}`);
       }
@@ -82,8 +89,9 @@ async function ensureStarterSingers(db: SQLite.SQLiteDatabase) {
   await db.withTransactionAsync(async () => {
     for (const name of STARTER_SINGERS) {
       await db.runAsync(
-        'INSERT INTO singers(name, created_at, updated_at) VALUES (?, ?, ?)',
+        'INSERT INTO singers(name, photo_path, created_at, updated_at) VALUES (?, ?, ?, ?)',
         name,
+        defaultSingerPhotoPath(name),
         now,
         now,
       );
@@ -99,6 +107,7 @@ async function open() {
   await db.execAsync('PRAGMA foreign_keys = ON;');
   await migrate(db);
   await ensureStarterSingers(db);
+  await ensureDefaultSingerPhotoFiles();
   return db;
 }
 

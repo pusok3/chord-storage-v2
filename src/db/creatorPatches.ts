@@ -3,6 +3,7 @@ import { getSetting, setSetting } from '@/db/settings';
 import type { CreatorPatch } from '@/domain/creatorPatch';
 import { CREATOR_PATCH_LOCAL_KEY } from '@/domain/creatorPatch';
 import type { KeyName } from '@/domain/music/notes';
+import type { AppMode } from '@/domain/appMode';
 import { nowIso } from '@/lib/time';
 
 export type CreatorTag = {
@@ -28,30 +29,39 @@ export async function setAppliedCreatorPatch(patch: number): Promise<void> {
 export async function markCreatorPatchUploaded(
   songId: number,
   patchNumber: number,
+  role: AppMode,
 ): Promise<void> {
   const db = await getDatabase();
   const now = nowIso();
   await db.runAsync(
-    `INSERT INTO creator_sync_tags(song_id, patch_number, synced_at, locally_edited)
-     VALUES (?, ?, ?, 0)
-     ON CONFLICT(song_id) DO UPDATE SET
+    `INSERT INTO creator_sync_tags(song_id, role, patch_number, synced_at, locally_edited)
+     VALUES (?, ?, ?, ?, 0)
+     ON CONFLICT(song_id, role) DO UPDATE SET
        patch_number = excluded.patch_number,
        synced_at = excluded.synced_at,
        locally_edited = 0`,
     songId,
+    role,
     patchNumber,
     now,
   );
   await setAppliedCreatorPatch(patchNumber);
 }
 
-export async function getCreatorTag(songId: number): Promise<CreatorTag | null> {
+export async function getCreatorTag(
+  songId: number,
+  role: AppMode,
+): Promise<CreatorTag | null> {
   const db = await getDatabase();
   const row = await db.getFirstAsync<{
     patch_number: number;
     locally_edited: number;
     synced_at: string;
-  }>('SELECT patch_number, locally_edited, synced_at FROM creator_sync_tags WHERE song_id = ?', songId);
+  }>(
+    'SELECT patch_number, locally_edited, synced_at FROM creator_sync_tags WHERE song_id = ? AND role = ?',
+    songId,
+    role,
+  );
   if (!row) return null;
   return {
     patchNumber: row.patch_number,
@@ -60,11 +70,15 @@ export async function getCreatorTag(songId: number): Promise<CreatorTag | null> 
   };
 }
 
-export async function markCreatorTagLocallyEdited(songId: number): Promise<void> {
+export async function markCreatorTagLocallyEdited(
+  songId: number,
+  role: AppMode,
+): Promise<void> {
   const db = await getDatabase();
   await db.runAsync(
-    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+    'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ? AND role = ?',
     songId,
+    role,
   );
 }
 
@@ -276,13 +290,14 @@ export async function applyCreatorPatch(
     }
 
     await db.runAsync(
-      `INSERT INTO creator_sync_tags(song_id, patch_number, synced_at, locally_edited)
-       VALUES (?, ?, ?, 0)
-       ON CONFLICT(song_id) DO UPDATE SET
+      `INSERT INTO creator_sync_tags(song_id, role, patch_number, synced_at, locally_edited)
+       VALUES (?, ?, ?, ?, 0)
+       ON CONFLICT(song_id, role) DO UPDATE SET
          patch_number = excluded.patch_number,
          synced_at = excluded.synced_at,
          locally_edited = 0`,
       localSongId,
+      patch.creatorRole,
       patch.patch,
       now,
     );

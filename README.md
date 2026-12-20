@@ -5,8 +5,8 @@ for Android. Built with React Native, Expo, TypeScript, Expo Router, and Expo SQ
 
 ## Current release
 
-- Version **3.9.1** (Android versionCode 60)
-- Installable APK: `dist/chord-storage-3.9.1-arm64.apk`
+- Version **3.9.2** (Android versionCode 61)
+- Installable APK: `dist/chord-storage-3.9.2-arm64.apk`
 - Application ID: `com.pusok3.chordstorage`
 - New app icon, adaptive icon, splash, and favicon from the supplied asset set.
 
@@ -52,6 +52,16 @@ Cool turquoise-teal on predominantly neutral light and charcoal surfaces. See
 - Creator Mode is role-specific: the original musician creator code is unchanged while the
   singer has a different creator code. Changing roles turns Creator Mode off for both roles.
   Normal users never upload patches or gain a verified mark from their own edits.
+- A Singer lineup is Ready only when every song in it has lyrics (missing lyrics count as
+  unfinished). Switching songs in the focused lyrics reader fades in like the chord reader.
+  Bracketed labels use regular-weight grey text.
+- Creator verification is scoped per role: a pulled musician creator song is verified only in
+  Musician mode, and a singer creator song only in Singer mode.
+- The eight starter singers now have bundled default profile pictures. Existing installs receive
+  them for starter singers with no photo; Reset Data also restores the eight pictures.
+- Singer Settings sections are ordered **Appearance**, **Updates** (Pull Latest Song Patches,
+  App Updates), **Creator Mode**, **Backup** (Import Data, Export Data, Reset Data), and
+  **About** (with Change my role).
 
 ## Data
 
@@ -59,7 +69,8 @@ Cool turquoise-teal on predominantly neutral light and charcoal surfaces. See
 - Export all data or select specific songs for a smaller export file.
 - Importing an export replaces the current library.
 - Legacy CSV remains **import-only**.
-- Schema v4 and export format v4 are unchanged.
+- Schema is v7 (role-scoped creator verification); export format v4 is unchanged apart from the
+  additive optional `lyrics` field.
 - Numbers mode now converts any diatonic chord root while keeping its quality: `Gsus` → `1sus`,
   `Dm` → `2m`, etc.
 - Edit Song opens with Singer Keys collapsed.
@@ -83,9 +94,10 @@ npx expo prebuild --platform android
 npx expo run:android
 ```
 
-`npm run quality` runs TypeScript, ESLint, **88 Jest tests in 20 suites**, schema checks, and the
-v1→v2→v3→v4→v5→v6 migration check.
+`npm run quality` runs TypeScript, ESLint, **89 Jest tests in 20 suites**, schema checks, and the
+v1→v2→v3→v4→v5→v6→v7 migration check.
 
+- [Privacy policy](PRIVACY.md)
 - [Visual identity](docs/VISUAL_IDENTITY.md)
 - [Schema](docs/DATABASE.md)
 - [Import/export](docs/IMPORT_EXPORT.md)

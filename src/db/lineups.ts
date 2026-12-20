@@ -28,6 +28,7 @@ export type LineupSong = {
   instrumental: string;
   bridge: string;
   outro: string;
+  hasLyrics: boolean;
   position: number;
   /** Per-song suggestion/history. In single mode the effective leader is lineup-level. */
   storedLeaderId: number | null;
@@ -47,6 +48,7 @@ export type Lineup = {
   leaders: LineupLeader[];
   missingLeaderCount: number;
   missingKeyCount: number;
+  missingLyricsCount: number;
   ready: boolean;
 };
 
@@ -79,6 +81,7 @@ type LineupSongRow = {
   instrumental: string;
   bridge: string;
   outro: string;
+  has_lyrics: number;
   effective_leader_id: number | null;
   leader_name: string | null;
   leader_photo_path: string | null;
@@ -111,6 +114,10 @@ const LINEUP_SONG_SELECT = `
          ls.song_leader_id AS stored_leader_id, ls.position,
          s.title, s.artist, s.original_key, s.transpose_value, s.bpm, s.time_signature,
          s.intro, s.verse, s.pre_chorus, s.chorus, s.instrumental, s.bridge, s.outro,
+         EXISTS (
+           SELECT 1 FROM song_lyrics sl
+           WHERE sl.song_id = s.id AND length(trim(sl.lyrics)) > 0
+         ) AS has_lyrics,
          CASE WHEN l.leadership_mode = 'single' THEN l.song_leader_id
               ELSE ls.song_leader_id END AS effective_leader_id,
          eff.name AS leader_name, eff.photo_path AS leader_photo_path,
@@ -160,6 +167,7 @@ function assembleLineups(
       instrumental: row.instrumental,
       bridge: row.bridge,
       outro: row.outro,
+      hasLyrics: row.has_lyrics === 1,
       position: row.position,
       storedLeaderId: row.stored_leader_id,
       leaderId: row.effective_leader_id,
@@ -184,7 +192,9 @@ function assembleLineups(
     const leaderMap = new Map<number, LineupLeader>();
     let missingLeaderCount = 0;
     let missingKeyCount = 0;
+    let missingLyricsCount = 0;
     for (const song of songs) {
+      if (!song.hasLyrics) missingLyricsCount += 1;
       if (song.leaderId == null || song.leaderName == null) {
         missingLeaderCount += 1;
         continue;
@@ -211,6 +221,7 @@ function assembleLineups(
       leaders,
       missingLeaderCount,
       missingKeyCount,
+      missingLyricsCount,
       ready:
         songs.length > 0 &&
         missingLeaderCount === 0 &&

@@ -1,5 +1,7 @@
 import { getDatabase, STARTER_SINGERS } from '@/db/client';
 import { cleanupUnreferencedSingerPhotos } from '@/db/backup';
+import { defaultSingerPhotoPath } from '@/domain/singerPhotos/defaults';
+import { ensureDefaultSingerPhotoFiles } from '@/lib/defaultSingerPhotos';
 
 const TABLES = [
   'lineup_songs',
@@ -27,8 +29,9 @@ export async function resetLibraryData(): Promise<void> {
     );
     for (const name of STARTER_SINGERS) {
       await db.runAsync(
-        'INSERT INTO singers(name, created_at, updated_at) VALUES (?, ?, ?)',
+        'INSERT INTO singers(name, photo_path, created_at, updated_at) VALUES (?, ?, ?, ?)',
         name,
+        defaultSingerPhotoPath(name),
         now,
         now,
       );
@@ -39,5 +42,6 @@ export async function resetLibraryData(): Promise<void> {
     }
   });
 
+  await ensureDefaultSingerPhotoFiles();
   await cleanupUnreferencedSingerPhotos();
 }

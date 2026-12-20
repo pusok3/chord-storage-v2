@@ -69,6 +69,7 @@ function MusicianSongDetailScreen() {
   const goBack = useCallback(() => goBackOrHome(), []);
   useHardwareBack(goBack);
   const { showToast } = useToast();
+  const { appMode } = useApp();
   const [song, setSong] = useState<Song | null>(null);
   const [activeRows, setActiveRows] = useState<SingerKeyRow[]>([]);
   const [archivedRows, setArchivedRows] = useState<SingerKeyRow[]>([]);
@@ -94,7 +95,7 @@ function MusicianSongDetailScreen() {
       const [rows, activeIds, tag] = await Promise.all([
         listSongSingerRows(songId),
         listLineupSingerIdsForSong(songId),
-        getCreatorTag(songId),
+        getCreatorTag(songId, appMode ?? 'musician'),
       ]);
       setSong(loadedSong);
       setCreatorTag(tag);
@@ -108,7 +109,7 @@ function MusicianSongDetailScreen() {
     } finally {
       setLoading(false);
     }
-  }, [songId]);
+  }, [appMode, songId]);
 
   useFocusEffect(
     useCallback(() => {

@@ -49,7 +49,7 @@ export async function saveSongLyrics(songId: number, lyrics: string): Promise<vo
     await upsertLyrics(db, songId, normalizeLyrics(lyrics));
     await db.runAsync('UPDATE songs SET updated_at = ? WHERE id = ?', now, songId);
     await db.runAsync(
-      'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+      "UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ? AND role = 'singer'",
       songId,
     );
   });
@@ -104,7 +104,7 @@ export async function updateLyricsSong(
     );
     await upsertLyrics(db, songId, normalizeLyrics(input.lyrics));
     await db.runAsync(
-      'UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ?',
+      "UPDATE creator_sync_tags SET locally_edited = 1 WHERE song_id = ? AND role = 'singer'",
       songId,
     );
   });

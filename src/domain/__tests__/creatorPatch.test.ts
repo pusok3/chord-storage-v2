@@ -40,6 +40,7 @@ describe('creator patch payloads', () => {
     expect(patch.patch).toBe(3);
     expect(patch.song.title).toBe('Song');
     expect(patch.assignments[0].key).toBe('E');
+    expect(patch.creatorRole).toBe('musician');
     expect(creatorPatchFileName(3)).toBe('creator-patch-000003.json');
 
     const latest = parseCreatorPatchLatest({
@@ -95,5 +96,31 @@ describe('creator patch payloads', () => {
       assignments: [],
     });
     expect(older.song.lyrics).toBeUndefined();
+  });
+
+  it('separates singer and musician creator verification streams', () => {
+    const singerPatch = parseCreatorPatch({
+      format: CREATOR_PATCH_FORMAT,
+      version: 1,
+      patch: 6,
+      operation: 'upsert',
+      creatorRole: 'singer',
+      song,
+      singers: [],
+      assignments: [],
+    });
+    expect(singerPatch.creatorRole).toBe('singer');
+    expect(() =>
+      parseCreatorPatch({
+        format: CREATOR_PATCH_FORMAT,
+        version: 1,
+        patch: 6,
+        operation: 'upsert',
+        creatorRole: 'admin',
+        song,
+        singers: [],
+        assignments: [],
+      }),
+    ).toThrow();
   });
 });

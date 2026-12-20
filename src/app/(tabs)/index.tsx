@@ -304,7 +304,6 @@ export default function LineupsScreen() {
       {selectedLineup && selectedSong ? (
         singerMode ? (
           <LineupLyricsView
-            key={selectedSong.lineupSongId}
             lineup={selectedLineup}
             song={selectedSong}
             songIndex={selectedSongIndex}

@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 
 const schema = await import('../src/db/schema.ts');
-if (schema.SCHEMA_VERSION !== 6) {
-  throw new Error(`Expected schema version 6, got ${schema.SCHEMA_VERSION}`);
+if (schema.SCHEMA_VERSION !== 7) {
+  throw new Error(`Expected schema version 7, got ${schema.SCHEMA_VERSION}`);
 }
 
 const allKeys = "'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'";
@@ -20,7 +20,16 @@ v1Sql = v1Sql.replace(
   /\nCREATE TABLE IF NOT EXISTS song_lyrics \([\s\S]*?\);\n/,
   '\n',
 );
-if (v1Sql.includes('photo_path') || v1Sql.includes('lineup_songs') || v1Sql.includes('song_lyrics')) {
+v1Sql = v1Sql.replace(
+  /\nCREATE TABLE IF NOT EXISTS creator_sync_tags \([\s\S]*?ON creator_sync_tags\(locally_edited\);\n/,
+  '\n',
+);
+if (
+  v1Sql.includes('photo_path') ||
+  v1Sql.includes('lineup_songs') ||
+  v1Sql.includes('song_lyrics') ||
+  v1Sql.includes('creator_sync_tags')
+) {
   throw new Error('Could not construct a v1 schema');
 }
 
@@ -33,6 +42,7 @@ db.exec('ALTER TABLE songs ADD COLUMN home_added_at TEXT;');
 
 db.prepare("INSERT INTO singers(id, name, archived_at, created_at, updated_at) VALUES (1, 'Grace', NULL, '2026-01-01', '2026-01-01')").run();
 db.prepare("INSERT INTO singers(id, name, archived_at, created_at, updated_at) VALUES (2, 'Archived', '2026-02-01', '2026-01-01', '2026-02-01')").run();
+db.prepare("INSERT INTO singers(id, name, archived_at, created_at, updated_at) VALUES (3, 'Ate Pam', NULL, '2026-01-01', '2026-01-01')").run();
 db.prepare("INSERT INTO songs(id, title, artist, bpm, time_signature, original_key, intro, is_home, home_added_at, created_at, updated_at) VALUES (1, 'Song', 'Artist', 120, '4/4', 'D', 'D-G', 1, '2026-01-05', '2026-01-01', '2026-01-01')").run();
 db.prepare("INSERT INTO song_singer_keys(song_id, singer_id, assigned_key, created_at, updated_at) VALUES (1, 1, 'E', '2026-01-01', '2026-01-01')").run();
 db.prepare("UPDATE app_settings SET value = '1' WHERE key = 'active_singer_id'").run();
@@ -49,9 +59,19 @@ if (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '
 }
 db.exec(schema.MIGRATION_5_TO_6_SQL);
 db.exec('PRAGMA user_version = 6;');
+db.prepare(
+  "INSERT INTO creator_sync_tags(song_id, patch_number, synced_at, locally_edited) VALUES (1, 4, '2026-01-04T00:00:00.000Z', 1)",
+).run();
+if (
+  db.prepare('PRAGMA table_info(creator_sync_tags)').all().some((column) => column.name === 'role')
+) {
+  throw new Error('creator_sync_tags had a role column before schema v7 migration');
+}
+db.exec(schema.MIGRATION_6_TO_7_SQL);
+db.exec('PRAGMA user_version = 7;');
 
 const version = db.prepare('PRAGMA user_version').get().user_version;
-if (version !== 6) throw new Error('Migration did not set schema version 6');
+if (version !== 7) throw new Error('Migration did not set schema version 7');
 
 const columns = db.prepare('PRAGMA table_info(singers)').all();
 if (!columns.some((column) => column.name === 'photo_path')) {
@@ -68,16 +88,43 @@ if (migratedSong.transpose_value !== 0) {
 }
 
 const singers = db.prepare('SELECT id, name, archived_at, photo_path FROM singers ORDER BY id').all();
-if (singers.length !== 2) throw new Error('Singer rows changed during migration');
+if (singers.length !== 3) throw new Error('Singer rows changed during migration');
 if (singers[0].name !== 'Grace' || singers[0].archived_at !== null) {
   throw new Error('Active singer data changed during migration');
 }
 if (singers[1].archived_at !== '2026-02-01') {
   throw new Error('Archive state changed during migration');
 }
-if (singers.some((singer) => singer.photo_path !== null)) {
+if (singers.filter((singer) => singer.id !== 3).some((singer) => singer.photo_path !== null)) {
   throw new Error('Existing singers should start with a null photo_path');
 }
+if (singers[2].name !== 'Ate Pam' || singers[2].photo_path !== 'singer-photos/default-ate-pam.jpg') {
+  throw new Error('Starter singer did not receive the bundled default profile picture');
+}
+const migratedTag = db.prepare(
+  'SELECT song_id, role, patch_number, locally_edited FROM creator_sync_tags WHERE song_id = 1',
+).get();
+if (
+  !migratedTag ||
+  migratedTag.role !== 'musician' ||
+  migratedTag.patch_number !== 4 ||
+  migratedTag.locally_edited !== 1
+) {
+  throw new Error('Existing creator verification tag was not preserved as musician-scoped');
+}
+let roleTagConflict = false;
+try {
+  db.prepare(
+    "INSERT INTO creator_sync_tags(song_id, role, patch_number, synced_at, locally_edited) VALUES (1, 'musician', 5, '2026-01-05', 0)",
+  ).run();
+} catch {
+  roleTagConflict = true;
+}
+if (!roleTagConflict) throw new Error('creator_sync_tags role-dependent primary key was not enforced');
+db.prepare(
+  "INSERT INTO creator_sync_tags(song_id, role, patch_number, synced_at, locally_edited) VALUES (1, 'singer', 5, '2026-01-05', 0)",
+).run();
+db.prepare("DELETE FROM creator_sync_tags WHERE song_id = 1 AND role = 'singer'").run();
 
 const assignment = db.prepare(
   'SELECT song_id, singer_id, assigned_key FROM song_singer_keys',
@@ -135,10 +182,12 @@ if (db.prepare('SELECT COUNT(*) AS count FROM songs').get().count !== 1) {
 }
 
 console.log('MIGRATION CHECK PASSED');
-console.log('- v1 database upgrades through v2, v3, v4, v5, and v6 in place');
+console.log('- v1 database upgrades through v2, v3, v4, v5, v6, and v7 in place');
 console.log('- singers, archive state, assignments, and settings preserved');
 console.log('- photo_path nullable and accepts a relative path');
 console.log('- dated lineups can be created safely');
 console.log('- permanent songs and creator-sync tables survive migration');
 console.log('- transpose_value is added and legacy Home columns are removed');
 console.log('- song_lyrics is created and stores text');
+console.log('- creator tags are role-scoped and old tags become musician-scoped');
+console.log('- starter singers receive their default photo path');

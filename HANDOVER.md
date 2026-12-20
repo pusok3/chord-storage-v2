@@ -1,4 +1,4 @@
-# Chord Storage V2 — 3.9.1 handover
+# Chord Storage V2 — 3.9.2 handover
 
 ## Deliverable
 
@@ -7,15 +7,47 @@
 - **App ID:** `com.pusok3.chordstorage`
 - **Signing certificate SHA-1:** `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
 - **Signing certificate SHA-256:** `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C`
-- **Version:** **3.9.1** (versionCode **60**)
-- **APK:** `dist/chord-storage-3.9.1-arm64.apk`
-- **SHA-256:** `3959a698577e5dc068c05aa93bd0f7d81a61892637b6314abd4e26e2c5b8432f`
-- **Schema:** v6 (`song_lyrics`)
-- **Tests:** 88 / 20 suites
+- **Version:** **3.9.2** (versionCode **61**)
+- **APK:** `dist/chord-storage-3.9.2-arm64.apk`
+- **SHA-256:** `8bfdc852c98b799bf424ac6a537135b6d912dd94a4f4e4a519a3c7cb76a41a04`
+- **Schema:** v7 (role-scoped creator verification)
+- **Tests:** 89 / 20 suites
 
 ```bash
-adb install -r dist/chord-storage-3.9.1-arm64.apk
+adb install -r dist/chord-storage-3.9.2-arm64.apk
 ```
+
+## 3.9.2 lyric readiness, role verification, default pictures, and Singer settings
+
+- A Singer lineup is Ready only when every lineup song has non-empty lyrics. Missing lyrics are
+  included in the “to finish” count. LineupForm shows how many songs still need lyrics, and
+  lineup/song picker rows show “No lyrics yet” for songs missing them.
+- Changing songs in the focused lyrics view now swaps the keyed reader inside an
+  `Animated.View` and fades the whole reader from 0 to 1 over 220 ms — the same transition used by
+  the focused chord reader. It no longer remounts the modal shell.
+- Singer Settings sections are now: APPEARANCE (Theme), UPDATES (Pull Latest Song Patches,
+  App Updates), CREATOR MODE (Enable/Disable Creator Mode), BACKUP (Import Data, Export Data,
+  Reset Data), ABOUT (about card plus the existing Change my role row).
+- Creator verification is role-scoped in schema v7. `creator_sync_tags` now uses
+  `PRIMARY KEY (song_id, role)` with `role IN ('musician','singer')`. New patches include
+  `creatorRole`; old patches without it are musician patches. Library summaries, song details,
+  and edit warnings read only the active role's tag. Local edits mark only that role's tag.
+  Existing pre-v7 tags migrate to the musician role.
+- The built-in check proved separation: after seeding a musician-scoped tag via sqlite on the
+  emulator, Singer Library showed no check for that song; switching to Musician showed the teal
+  check. A Singer lyric edit left the musician tag's `locally_edited = 0` in SQLite.
+- The eight starter singers now have bundled default pictures from the supplied
+  `Desktop/singer dps` set (1024 px originals resized to 512 px JPEGs). Schema v7 sets default
+  photo paths for starter singers updating from an older v6 database; a fresh install and reset
+  insert those paths directly. The bundled image is decoded with expo-image, written through
+  ImageManipulator, and copied to `singer-photos/default-*.jpg`; this avoids the release-Android
+  drawable-name URI problem found during validation. Reset Data restores all eight pictures.
+- 89 tests / 20 suites, TypeScript, ESLint, schema check, and v1→v7 migration check pass.
+- Emulator validation: upgraded the existing v6 app to v7 with data intact; all eight default
+  photos appeared; Singers roster rendered the supplied photos; Reset Data (both CONFIRM steps)
+  recreated eight starters with photos; after reset the role chooser appeared. Screen recording
+  confirmed the 220 ms fade on Next. Singer Settings order and headings matched the requested
+  list. Lineup Ready state with lyrics was verified before reset.
 
 ## 3.9.1 Singer lyrics reader and role-specific Creator Mode
 

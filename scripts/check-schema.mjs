@@ -27,6 +27,22 @@ try {
 }
 if (!duplicateLyricsBlocked) fail('song_lyrics did not enforce one row per song');
 
+db.prepare(
+  "INSERT INTO creator_sync_tags(song_id, role, patch_number, synced_at, locally_edited) VALUES (1, 'musician', 1, '2026-01-01', 0)",
+).run();
+db.prepare(
+  "INSERT INTO creator_sync_tags(song_id, role, patch_number, synced_at, locally_edited) VALUES (1, 'singer', 2, '2026-01-01', 0)",
+).run();
+let duplicateRoleTagBlocked = false;
+try {
+  db.prepare(
+    "INSERT INTO creator_sync_tags(song_id, role, patch_number, synced_at, locally_edited) VALUES (1, 'musician', 2, '2026-01-01', 0)",
+  ).run();
+} catch {
+  duplicateRoleTagBlocked = true;
+}
+if (!duplicateRoleTagBlocked) fail('creator_sync_tags allowed two tags for the same song and role');
+
 let rows = db.prepare(`SELECT sg.id, ssk.assigned_key FROM singers sg LEFT JOIN song_singer_keys ssk ON ssk.singer_id = sg.id AND ssk.song_id = ? WHERE sg.archived_at IS NULL`).all(1);
 if (rows.length !== 1 || rows[0].assigned_key != null) fail('LEFT JOIN did not return an unassigned active singer slot');
 const insertedSong = db.prepare('SELECT transpose_value FROM songs WHERE id = 1').get();
@@ -146,6 +162,9 @@ if (count('SELECT COUNT(*) AS count FROM song_singer_keys') !== 0) fail('Song de
 if (count('SELECT COUNT(*) AS count FROM legacy_current_keys') !== 0) fail('Song delete did not cascade legacy staging');
 if (count('SELECT COUNT(*) AS count FROM lineup_songs') !== 0) fail('Song delete did not cascade lineup associations');
 if (count('SELECT COUNT(*) AS count FROM song_lyrics') !== 0) fail('Song delete did not cascade lyrics');
+if (count('SELECT COUNT(*) AS count FROM creator_sync_tags') !== 0) {
+  fail('Song delete did not cascade creator verification tags');
+}
 
 const singerColumns = db.prepare('PRAGMA table_info(singers)').all();
 if (!singerColumns.some((column) => column.name === 'photo_path')) {
@@ -164,6 +183,7 @@ console.log('- archive removes active slot only');
 console.log('- singer DELETE RESTRICT');
 console.log('- song delete cascades assignments and staging');
 console.log('- one-to-one lyrics table stores text and cascades with its song');
+console.log('- creator verification tags are scoped per song and role');
 console.log('- singer photo_path is nullable and stores relative paths');
 console.log('- lineup mode rules, date/song uniqueness, and effective-key resolution');
 console.log('- deleting lineups or songs preserves permanent data');

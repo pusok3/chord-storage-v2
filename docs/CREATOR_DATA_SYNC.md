@@ -81,3 +81,18 @@ creator's own lyrics-only edits are uploaded the same way when Creator mode is o
   marks that song Creator verified locally, advancing the applied patch number just like the
   musician's own creator save. With Creator Mode off, adding or editing lyrics never uploads and
   never adds a verified mark.
+
+## Role-scoped verification — 3.9.2
+
+- Every new patch records `creatorRole` (`musician` or `singer`). Older patches without the field
+  are treated as musician patches (the original stream).
+- `creator_sync_tags` has a primary key of `(song_id, role)`. Pulling a patch writes/clears the
+  tag only for that patch's role; the library, song detail, and edit warning read only the tag for
+  the active app mode. A musician-verified song is therefore not verified in Singer mode, and
+  vice-versa.
+- Local edits mark only the active role's tag as locally edited. Singer lyric edits no longer
+  turn a musician creator tag amber (and musician edits do not touch a singer tag).
+- Creating/updating in Creator Mode still marks the current role's tag immediately and advances
+  the applied patch number; switching roles signs out of Creator Mode and clears both flags.
+- Schema v7 migration maps all pre-existing tags to `musician` and rebuilds the tag table with the
+  role-scoped primary key.
